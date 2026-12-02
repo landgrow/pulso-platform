@@ -3,6 +3,7 @@
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/layout/sidebar-context";
+import { NotificacoesSino } from "@/components/notificacoes/notificacoes-sino";
 
 /** Só no mobile — no desktop o chrome vive na coluna do menu. */
 export function Header(): JSX.Element {
@@ -19,6 +20,9 @@ export function Header(): JSX.Element {
       >
         <Menu className="h-5 w-5" />
       </Button>
+      <div className="ml-auto">
+        <NotificacoesSino compact />
+      </div>
     </header>
   );
 }

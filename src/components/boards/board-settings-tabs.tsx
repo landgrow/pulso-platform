@@ -3,24 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-  Eye,
-  EyeOff,
-  Plus,
-  Trash2,
-  ChevronUp,
-  ChevronDown,
-} from "lucide-react";
+import { Plus, Trash2, ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import {
-  updateProperty,
-  updateFieldVisibility,
-  updateBoardViewConfig,
-} from "@/app/actions/boards";
+import { updateBoardViewConfig } from "@/app/actions/boards";
 import { listTeamMembers } from "@/app/actions/team";
-import { BUILTIN_FIELDS, PRIORIDADE_LABELS, type Board } from "@/types/boards";
-import { isShownBoardProperty } from "@/lib/boards/card-people";
+import { PRIORIDADE_LABELS, type Board } from "@/types/boards";
 import { SETOR_COLORS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import {
@@ -92,79 +80,6 @@ export function EquipeTab(): JSX.Element {
   );
 }
 
-/** Aba Visibilidade — quais campos aparecem como coluna na vista Tabela (mesma lista da aba Layout, sem reordenar). */
-export function VisibilidadeTab({
-  board,
-  onChanged,
-}: {
-  board: Board;
-  onChanged: () => void;
-}): JSX.Element {
-  async function toggleBuiltin(key: string, visible: boolean): Promise<void> {
-    const result = await updateFieldVisibility({
-      boardId: board.id,
-      fieldKey: key,
-      visible,
-    });
-    if (!result.success) toast.error(result.error);
-    else onChanged();
-  }
-
-  async function toggleCustom(
-    propertyId: string,
-    visible: boolean,
-  ): Promise<void> {
-    const result = await updateProperty({ propertyId, visible });
-    if (!result.success) toast.error(result.error);
-    else onChanged();
-  }
-
-  return (
-    <div className="space-y-2">
-      <h4 className="text-sm font-semibold">Colunas visíveis</h4>
-      <p className="text-xs text-text-2">
-        Escolha quais propriedades aparecem como colunas na vista Tabela.
-      </p>
-      <div className="rounded-lg border border-border divide-y divide-border">
-        {BUILTIN_FIELDS.map((f) => {
-          const visible = board.field_config[f.key]?.visible ?? true;
-          return (
-            <button
-              key={f.key}
-              onClick={() => void toggleBuiltin(f.key, !visible)}
-              className="w-full flex items-center justify-between px-3 py-2 text-sm text-left hover:bg-surface-2"
-            >
-              {f.label}
-              {visible ? (
-                <Eye className="h-3.5 w-3.5 text-text-2" />
-              ) : (
-                <EyeOff className="h-3.5 w-3.5 text-text-2" />
-              )}
-            </button>
-          );
-        })}
-        {board.properties
-          .filter((p) => isShownBoardProperty({ ...p, visible: true }))
-          .map((p) => (
-            <button
-              key={p.id}
-              onClick={() => void toggleCustom(p.id, !p.visible)}
-              className="w-full flex items-center justify-between px-3 py-2 text-sm text-left hover:bg-surface-2"
-            >
-              {p.label}
-              {p.visible ? (
-                <Eye className="h-3.5 w-3.5 text-text-2" />
-              ) : (
-                <EyeOff className="h-3.5 w-3.5 text-text-2" />
-              )}
-            </button>
-          ))}
-      </div>
-    </div>
-  );
-}
-
-/** Aba Ordenar — critérios em cascata (o primeiro manda, os outros só desempatam). */
 export function OrdenarTab({
   board,
   onChanged,

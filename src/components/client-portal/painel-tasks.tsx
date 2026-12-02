@@ -63,7 +63,10 @@ export function PainelTasks({ tasks }: { tasks: PainelTask[] }): JSX.Element {
     router.refresh();
   }, [router]);
 
-  const card = open?.board.cards.find((c) => c.id === open.cardId) ?? null;
+  const card =
+    open?.board.cards.find((c) => c.id === open.cardId) ??
+    open?.board.subcards.find((c) => c.id === open.cardId) ??
+    null;
 
   return (
     <>
@@ -118,6 +121,20 @@ export function PainelTasks({ tasks }: { tasks: PainelTask[] }): JSX.Element {
             orgId={open.board.org_id}
             onChanged={() => void refresh()}
             onClose={close}
+            boardId={open.board.id}
+            subcards={open.board.subcards}
+            parentCard={
+              card.parent_card_id
+                ? (open.board.cards.find((c) => c.id === card.parent_card_id) ??
+                  null)
+                : null
+            }
+            candidatos={[...open.board.cards, ...open.board.subcards].map(
+              (c) => ({ id: c.id, titulo: c.titulo }),
+            )}
+            onOpenCard={(id) =>
+              setOpen((atual) => (atual ? { ...atual, cardId: id } : atual))
+            }
           />
         ) : null}
       </TaskModal>

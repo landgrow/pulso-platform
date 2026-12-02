@@ -1,8 +1,10 @@
 "use client";
 
+import { RegrasAutomacao } from "@/components/atividades/regras-automacao";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Plus, Trash2 } from "lucide-react";
+import { AjudaTooltip } from "@/components/ui/ajuda-tooltip";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -119,10 +121,30 @@ export function AutomationsPanel({
     <div className="space-y-4 max-w-2xl">
       {confirmNode}
       <div>
-        <h2 className="text-lg font-semibold">Automações</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-semibold">Automações</h2>
+          <AjudaTooltip titulo="O que é uma automação?">
+            <span className="block">
+              É uma <strong>regra rápida</strong>: quando acontece algo numa
+              tarefa (ela é criada, entra numa coluna, muda de prioridade ou
+              recebe um responsável), o PULSO faz uma ou mais ações sozinho:
+              mudar a prioridade, atribuir, mover de coluna, comentar ou avisar
+              alguém.
+            </span>
+            <span className="block">
+              <strong>Exemplo:</strong> ao entrar em Concluído, notificar a
+              Nayara.
+            </span>
+            <span className="block text-text-2">
+              Não tem etapas, espera nem aprovação. Se o processo precisa de IA
+              lendo e escrevendo, de uma pessoa aprovando ou de caminhos
+              diferentes, use <strong>Fluxos de trabalho</strong>.
+            </span>
+          </AjudaTooltip>
+        </div>
         <p className="text-sm text-text-2">
-          Quando um card entra numa coluna, define prioridade e/ou responsável
-          automaticamente.
+          Regras rápidas e fixas: quando algo acontece numa tarefa, o PULSO age
+          sozinho.
         </p>
       </div>
 
@@ -261,6 +283,9 @@ export function AutomationsPanel({
           </div>
         </>
       )}
+      <div className="mt-6 border-t border-border pt-5">
+        <RegrasAutomacao boardId={boardId} columns={columns} team={team} />
+      </div>
     </div>
   );
 }

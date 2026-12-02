@@ -12,6 +12,8 @@ import {
 } from "@/lib/sala/access";
 import { extractMentionIds } from "@/lib/boards/card-people";
 import { deliverEmails } from "@/lib/notify/deliver";
+import { criarNotificacoes } from "@/lib/notify/inbox";
+import { notificacoesDeMencao } from "@/lib/notify/inbox-core";
 import {
   dmSlug,
   otherDmUserId,
@@ -635,6 +637,22 @@ export async function sendSalaMessage(
       preview: parsed.data.body,
       ids: mentioned,
     });
+    void criarNotificacoes(
+      gate.admin,
+      notificacoesDeMencao({
+        ids: mentioned,
+        autorId: gate.userId,
+        autorNome:
+          staff.find((person) => person.userId === gate.userId)?.name ??
+          "Alguém",
+        tipo: "mencao_sala",
+        onde: channel.name,
+        texto: parsed.data.body,
+        href: "/admin/sala",
+        entidadeTipo: "sala_mensagem",
+        entidadeId: message.id,
+      }),
+    );
   }
   return { success: true, data: message };
 }

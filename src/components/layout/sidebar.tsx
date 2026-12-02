@@ -35,6 +35,7 @@ import { APP_NAME } from "@/lib/constants";
 import type { MeInfo } from "@/app/actions/me";
 import { buildNav, type NavLink } from "@/lib/nav/destinations";
 import { SalaUnreadBadge } from "@/components/sala/sala-unread-badge";
+import { NotificacoesSino } from "@/components/notificacoes/notificacoes-sino";
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   "layout-dashboard": LayoutDashboard,
@@ -133,6 +134,7 @@ export function Sidebar({
           </span>
         ) : null}
         <OrgSwitcher compact={!isFull} />
+        <NotificacoesSino compact={!isFull} />
         {variant === "rail" ? (
           <NavCollapseButton
             collapsed={!isFull}

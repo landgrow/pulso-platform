@@ -30,6 +30,21 @@ const ROWS: {
     hint: "Quando anexarem um arquivo ou um link do Drive.",
   },
   {
+    key: "sinoMencao",
+    label: "Sino: quando marcarem você (@)",
+    hint: "Aviso no sino do PULSO quando alguém marcar você num comentário de atividade ou na Sala.",
+  },
+  {
+    key: "sinoAtribuicao",
+    label: "Sino: atividade atribuída a você",
+    hint: "Aviso no sino quando alguém colocar você como responsável por uma atividade.",
+  },
+  {
+    key: "sinoAutomacao",
+    label: "Sino: avisos de automações",
+    hint: "Aviso no sino quando uma automação do quadro notificar você.",
+  },
+  {
     key: "reuniao",
     label: "Reunião",
     hint: "Lembrete das reuniões registradas em Atividades.",

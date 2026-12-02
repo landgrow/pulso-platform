@@ -24,7 +24,6 @@ import { AddPropertyDialog } from "@/components/boards/add-property-dialog";
 import { FilterConditionEditor } from "@/components/boards/board-filter-bar";
 import {
   EquipeTab,
-  VisibilidadeTab,
   OrdenarTab,
   AgruparTab,
 } from "@/components/boards/board-settings-tabs";
@@ -126,7 +125,6 @@ const COLOR_OPTIONS = [
 const CONFIG_TABS = [
   { key: "layout", label: "Layout" },
   { key: "equipe", label: "Equipe" },
-  { key: "visibilidade", label: "Visibilidade" },
   { key: "filtros", label: "Filtros" },
   { key: "ordenar", label: "Ordenar" },
   { key: "agrupar", label: "Agrupar" },
@@ -287,9 +285,6 @@ export function BoardSettingsPanel({
 
           <div className="p-4 space-y-6">
             {tab === "equipe" && <EquipeTab />}
-            {tab === "visibilidade" && (
-              <VisibilidadeTab board={board} onChanged={onChanged} />
-            )}
             {tab === "filtros" && (
               <FilterConditionEditor board={board} onChanged={onChanged} />
             )}

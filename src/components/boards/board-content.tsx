@@ -1,5 +1,11 @@
 "use client";
 
+import { CardIA } from "@/components/boards/card-ia";
+import { CardFeed } from "@/components/boards/card-feed";
+import { RegrasAutomacao } from "@/components/atividades/regras-automacao";
+import { CardChecklists } from "@/components/boards/card-checklists";
+import { SubtarefasTabela } from "@/components/boards/subtarefas-tabela";
+import { CardRelacionados } from "@/components/boards/card-relacionados";
 import {
   useEffect,
   useRef,
@@ -31,6 +37,12 @@ import {
   Paperclip,
   Plus,
   Loader2,
+  Zap,
+  Type,
+  Hash,
+  SquareCheck,
+  Mail,
+  Phone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +58,6 @@ import {
   updateCard,
   deleteCard,
   moveCard,
-  toggleSubtarefa,
   addComentario,
   updateCardCustomValue,
   convertCardToClient,
@@ -82,7 +93,7 @@ import { BoardFilterBar } from "@/components/boards/board-filter-bar";
 import { PropertyField } from "@/components/boards/property-field";
 import { BoardExportButton } from "@/components/boards/board-export-button";
 import { PeoplePicker } from "@/components/boards/people-picker";
-import { CommentBox, CommentText } from "@/components/boards/comment-box";
+import { CommentBox } from "@/components/boards/comment-box";
 import {
   isShownBoardProperty,
   personGivenName,
@@ -105,11 +116,13 @@ const PRIORIDADE_BADGE_CLASS: Record<string, string> = {
 function DraggableCard({
   card,
   boardCards,
+  subcards,
   colorOverride,
   onOpen,
 }: {
   card: BoardCard;
   boardCards: BoardCard[];
+  subcards: BoardCard[];
   colorOverride?: string | null;
   onOpen: (card: BoardCard) => void;
 }): JSX.Element {
@@ -122,7 +135,11 @@ function DraggableCard({
     ...(colorOverride ? { borderLeft: `3px solid ${colorOverride}` } : {}),
   };
 
-  const doneCount = card.subtarefas.filter((s) => s.done).length;
+  const minhasSubs = subcards.filter((c) => c.parent_card_id === card.id);
+  const subTotal = minhasSubs.length || card.subtarefas.length;
+  const doneCount = minhasSubs.length
+    ? minhasSubs.filter((c) => c.concluida_em).length
+    : card.subtarefas.filter((s) => s.done).length;
   const overdue = isOverdue(card.prazo);
   const setorColor = card.setor ? SETOR_COLORS[card.setor] : undefined;
   const blockingCard = card.bloqueada_por
@@ -174,10 +191,10 @@ function DraggableCard({
               {formatDate(card.prazo)}
             </span>
           )}
-          {card.subtarefas.length > 0 && (
+          {subTotal > 0 && (
             <span className="inline-flex items-center gap-1">
               <ListChecks className="h-3 w-3 opacity-70" />
-              {doneCount}/{card.subtarefas.length}
+              {doneCount}/{subTotal}
             </span>
           )}
           {card.comentarios.length > 0 && (
@@ -257,6 +274,17 @@ export function BoardContent({
   isStaff?: boolean;
 }): JSX.Element {
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  // Link direto (notificação): /admin/atividades?card=ID abre o cartão.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("card");
+    if (!id) return;
+    if ([...board.cards, ...board.subcards].some((c) => c.id === id)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSelectedCardId(id);
+    }
+    // só no primeiro carregamento do quadro
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Tarefa recém-criada pelo "+ Nova tarefa": abre já com o título selecionado.
   const [freshCardId, setFreshCardId] = useState<string | null>(null);
   const [addingTo, setAddingTo] = useState<string | null>(null);
@@ -308,7 +336,9 @@ export function BoardContent({
   const groups = groupCards(visibleCards, groupBy, board);
   const tableAndPanelBoard: Board = { ...board, cards: visibleCards };
   const selectedCard = selectedCardId
-    ? (board.cards.find((c) => c.id === selectedCardId) ?? null)
+    ? (board.cards.find((c) => c.id === selectedCardId) ??
+      board.subcards.find((c) => c.id === selectedCardId) ??
+      null)
     : null;
 
   const newCardLabel = board.module === "crm" ? "Novo card" : "Nova tarefa";
@@ -459,6 +489,7 @@ export function BoardContent({
                         key={card.id}
                         card={card}
                         boardCards={board.cards}
+                        subcards={board.subcards}
                         colorOverride={getCardColorOverride(
                           card,
                           board.view_config.colorRules,
@@ -502,11 +533,53 @@ export function BoardContent({
             onChanged={onChanged}
             onClose={closeCard}
             isStaff={isStaff}
+            candidatos={[...board.cards, ...board.subcards].map((c) => ({
+              id: c.id,
+              titulo: c.titulo,
+            }))}
+            boardId={board.id}
+            subcards={board.subcards}
+            parentCard={
+              selectedCard.parent_card_id
+                ? (board.cards.find(
+                    (c) => c.id === selectedCard.parent_card_id,
+                  ) ?? null)
+                : null
+            }
+            onOpenCard={(id) => setSelectedCardId(id)}
           />
         )}
       </TaskModal>
     </div>
   );
+}
+
+/** Ícone do campo personalizado pelo tipo, como no ClickUp. */
+function iconeDoCampo(
+  tipo: BoardProperty["type"],
+): ComponentType<{ className?: string }> {
+  switch (tipo) {
+    case "text":
+      return Type;
+    case "number":
+      return Hash;
+    case "date":
+      return Calendar;
+    case "select":
+      return CircleDot;
+    case "multiselect":
+      return Tag;
+    case "checkbox":
+      return SquareCheck;
+    case "url":
+      return Link2;
+    case "email":
+      return Mail;
+    case "phone":
+      return Phone;
+    default:
+      return ListChecks;
+  }
 }
 
 const GHOST_FIELD =
@@ -540,6 +613,11 @@ export function CardDetail({
   onClose,
   isStaff = false,
   autoFocusTitle = false,
+  candidatos = [],
+  boardId,
+  subcards = [],
+  parentCard = null,
+  onOpenCard,
 }: {
   card: BoardCard;
   columns: BoardColumn[];
@@ -552,6 +630,14 @@ export function CardDetail({
   isStaff?: boolean;
   /** Tarefa acabou de ser criada: foca e seleciona o título para nomear. */
   autoFocusTitle?: boolean;
+  /** Outras atividades do quadro, para vincular dependências. */
+  candidatos?: { id: string; titulo: string }[];
+  boardId: string;
+  /** Todas as subtarefas do quadro; a tela filtra as deste cartão. */
+  subcards?: BoardCard[];
+  /** Cartão principal, quando este é uma subtarefa. */
+  parentCard?: BoardCard | null;
+  onOpenCard: (id: string) => void;
 }): JSX.Element {
   const [titulo, setTitulo] = useState(card.titulo);
   const [columnId, setColumnId] = useState(card.column_id);
@@ -562,10 +648,11 @@ export function CardDetail({
   const [setor, setSetor] = useState(card.setor ?? "");
   const [prazo, setPrazo] = useState(card.prazo ?? "");
   const [observacoes, setObservacoes] = useState(card.observacoes ?? "");
-  const [novaSubtarefa, setNovaSubtarefa] = useState("");
   const [commentError, setCommentError] = useState<string | null>(null);
   const [commentSending, setCommentSending] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [automatizando, setAutomatizando] = useState(false);
+  const [iaAberta, setIaAberta] = useState(false);
   const [team, setTeam] = useState<CardPerson[]>([]);
   const [convertEmail, setConvertEmail] = useState("");
   const [converting, setConverting] = useState(false);
@@ -630,27 +717,6 @@ export function CardDetail({
     onChanged();
   }
 
-  async function handleToggleSub(id: string): Promise<void> {
-    const result = await toggleSubtarefa({ cardId: card.id, subtarefaId: id });
-    if (!result.success) toast.error(result.error);
-    else onChanged();
-  }
-
-  async function handleRemoveSub(id: string): Promise<void> {
-    const result = await toggleSubtarefa({ cardId: card.id, removeId: id });
-    if (!result.success) toast.error(result.error);
-    else onChanged();
-  }
-
-  async function handleAddSub(): Promise<void> {
-    const texto = novaSubtarefa.trim();
-    if (!texto) return;
-    setNovaSubtarefa("");
-    const result = await toggleSubtarefa({ cardId: card.id, texto });
-    if (!result.success) toast.error(result.error);
-    else onChanged();
-  }
-
   async function handleConvert(): Promise<void> {
     const ownerEmail = convertEmail.trim();
     if (!ownerEmail) return;
@@ -683,13 +749,50 @@ export function CardDetail({
   }
 
   const visibleProperties = properties.filter((p) => isShownBoardProperty(p));
-  const doneCount = card.subtarefas.filter((s) => s.done).length;
   const fiveH2W = parse5h2wNotes(observacoes);
 
   return (
     <div className="flex h-full min-h-0 flex-1">
       {confirmNode}
       <div className="min-w-0 flex-1 overflow-y-auto px-7 py-6 pr-8 space-y-6">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-text-2">
+            {card.parent_card_id ? "Subtarefa" : "Tarefa"}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setAutomatizando((v) => !v)}
+            aria-expanded={automatizando}
+          >
+            <Zap className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+            Automatizar
+          </Button>
+        </div>
+        {automatizando ? (
+          <div className="rounded-lg border border-border bg-surface-1 p-3">
+            <RegrasAutomacao
+              boardId={boardId}
+              columns={columns}
+              team={team.map((person) => ({
+                userId: person.userId,
+                fullName: person.name,
+                email: "",
+              }))}
+            />
+          </div>
+        ) : null}
+        {parentCard ? (
+          <button
+            type="button"
+            onClick={() => onOpenCard(parentCard.id)}
+            className="text-xs text-text-2 hover:text-foreground"
+          >
+            Subtarefa de{" "}
+            <span className="font-medium">{parentCard.titulo}</span>
+          </button>
+        ) : null}
         <div>
           <h2 className="sr-only">{titulo || "Tarefa"}</h2>
           <Input
@@ -861,7 +964,11 @@ export function CardDetail({
             <p className="text-sm font-medium text-text-1">Campos</p>
             <div className="space-y-2">
               {visibleProperties.map((prop) => (
-                <PropertyRow key={prop.id} icon={ListChecks} label={prop.label}>
+                <PropertyRow
+                  key={prop.id}
+                  icon={iconeDoCampo(prop.type)}
+                  label={prop.label}
+                >
                   <PropertyField
                     property={prop}
                     value={card.custom_values[prop.key] ?? null}
@@ -873,70 +980,33 @@ export function CardDetail({
           </div>
         )}
 
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-text-1">
-            Subtarefas{" "}
-            <span className="font-normal text-text-2">
-              ({doneCount}/{card.subtarefas.length})
-            </span>
-          </p>
-          {card.subtarefas.map((s) => (
-            <div key={s.id} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={s.done}
-                onChange={() => void handleToggleSub(s.id)}
-                className="h-4 w-4 shrink-0"
-              />
-              <span
-                className={cn(
-                  "min-w-0 flex-1",
-                  s.done ? "line-through text-text-2" : "text-text-1",
-                )}
-              >
-                {s.texto}
-              </span>
-              <MenuSelect
-                value={s.responsavel_id ?? ""}
-                onChange={(userId) => {
-                  void toggleSubtarefa({
-                    cardId: card.id,
-                    subtarefaId: s.id,
-                    assigneeId: userId || null,
-                  }).then((result) => {
-                    if (!result.success) toast.error(result.error);
-                    else onChanged();
-                  });
-                }}
-                disabled={saving}
-                aria-label={`Responsável da subtarefa ${s.texto}`}
-                placeholder="Quem faz"
-                className="h-7 w-auto max-w-[10.5rem] shrink-0"
-                options={[
-                  { value: "", label: "Sem responsável" },
-                  ...team.map((person) => ({
-                    value: person.userId,
-                    label: personGivenName(person),
-                  })),
-                ]}
-              />
-              <button
-                onClick={() => void handleRemoveSub(s.id)}
-                aria-label="Remover"
-                className="shrink-0"
-              >
-                <X className="h-3.5 w-3.5 text-text-2 hover:text-error" />
-              </button>
-            </div>
-          ))}
-          <Input
-            placeholder="Adicionar subtarefa"
-            className="h-8 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
-            value={novaSubtarefa}
-            onChange={(e) => setNovaSubtarefa(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && void handleAddSub()}
+        {card.parent_card_id ? null : (
+          <SubtarefasTabela
+            boardId={boardId}
+            parent={card}
+            subtarefas={subcards.filter((c) => c.parent_card_id === card.id)}
+            columns={columns}
+            team={team.map((person) => ({
+              userId: person.userId,
+              name: personGivenName(person),
+            }))}
+            onOpen={(sub) => onOpenCard(sub.id)}
+            onChanged={onChanged}
           />
-        </div>
+        )}
+
+        <CardChecklists
+          key={card.id}
+          cardId={card.id}
+          checklists={card.checklists}
+          onChanged={onChanged}
+        />
+
+        <CardRelacionados
+          cardId={card.id}
+          candidatos={candidatos}
+          onChanged={onChanged}
+        />
 
         <div className="space-y-2">
           <p className="text-sm font-medium text-text-1">Arquivos</p>
@@ -1071,32 +1141,53 @@ export function CardDetail({
         <p className="border-b border-border px-4 py-3 pr-12 text-sm font-medium text-text-1">
           Atividade
         </p>
-        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
-          {card.comentarios.length === 0 && (
-            <p className="text-xs text-text-2">Nenhum comentário ainda.</p>
-          )}
-          {card.comentarios.map((c) => (
-            <div key={c.id} className="flex gap-2.5 text-sm">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-white">
-                {getInitials(c.autor_nome)}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs text-text-2">
-                  <span className="font-medium text-text-1">
-                    {c.autor_nome}
-                  </span>
-                  {" · "}
-                  {formatDate(c.created_at)}
-                </p>
-                <CommentText text={c.texto} people={team} />
-              </div>
-            </div>
-          ))}
-        </div>
+        {iaAberta ? (
+          <CardIA
+            cardId={card.id}
+            onFechar={() => setIaAberta(false)}
+            onPostar={async (texto) => {
+              const result = await addComentario({ cardId: card.id, texto });
+              if (!result.success) toast.error(result.error);
+              else onChanged();
+            }}
+          />
+        ) : null}
+        <CardFeed
+          cardId={card.id}
+          comentarios={card.comentarios}
+          people={team}
+          versao={[
+            columnId,
+            prioridade,
+            prazo,
+            responsavelIds.join(","),
+            titulo,
+            card.comentarios.length,
+          ].join("|")}
+          onOpenCard={onOpenCard}
+        />
         <CommentBox
           people={team}
+          candidatos={candidatos.filter((c) => c.id !== card.id)}
           sending={commentSending}
           error={commentError}
+          anexando={fileBusy}
+          iaAberta={iaAberta}
+          onToggleIA={() => setIaAberta((v) => !v)}
+          onAttach={async (file) => {
+            const data = new FormData();
+            data.set("cardId", card.id);
+            data.set("file", file);
+            setFileBusy(true);
+            const result = await uploadCardFile(data);
+            setFileBusy(false);
+            if (!result.success) {
+              toast.error(result.error);
+              return null;
+            }
+            onChanged();
+            return file.name;
+          }}
           onSend={async (texto, mentions) => {
             setCommentError(null);
             setCommentSending(true);

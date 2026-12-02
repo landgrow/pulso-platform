@@ -31,6 +31,9 @@ const staff: NotifyUser = {
     cardCliente: true,
     clienteAtraso: true,
     binCliente: true,
+    sinoMencao: true,
+    sinoAtribuicao: true,
+    sinoAutomacao: true,
   },
 };
 
@@ -271,8 +274,14 @@ describe("board export", () => {
           bloqueada_por: null,
           position: 0,
           custom_values: {},
+          parent_card_id: null,
+          checklists: [],
+          data_inicial: null,
+          concluida_em: null,
+          created_at: null,
         },
       ],
+      subcards: [],
     };
     const csv = rowsToCsv(boardToRows(board));
     expect(csv).toContain("Titulo");

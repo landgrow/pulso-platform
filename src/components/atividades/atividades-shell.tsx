@@ -11,6 +11,7 @@ import {
   Loader2,
   Plus,
   Target,
+  Workflow,
 } from "lucide-react";
 import { useBoardList } from "@/hooks/use-board-list";
 import { useQueryParams } from "@/hooks/use-query-params";
@@ -19,6 +20,7 @@ import { AtividadesDashboard } from "@/components/atividades/atividades-dashboar
 import { MeetingsPanel } from "@/components/atividades/meetings-panel";
 import { ImportPanel } from "@/components/atividades/import-panel";
 import { AutomationsPanel } from "@/components/atividades/automations-panel";
+import { FluxosPanel } from "@/components/atividades/fluxos-panel";
 import { WorksmartPanel } from "@/components/atividades/worksmart-panel";
 import { FadeSwap } from "@/components/ui/fade-swap";
 import { cn } from "@/lib/utils";
@@ -31,7 +33,8 @@ type Nav =
   | { kind: "meetings" }
   | { kind: "import" }
   | { kind: "board"; boardId: string }
-  | { kind: "automations" };
+  | { kind: "automations" }
+  | { kind: "fluxos" };
 
 type View = Exclude<Nav["kind"], "board">;
 const VIEWS: readonly View[] = [
@@ -40,6 +43,7 @@ const VIEWS: readonly View[] = [
   "meetings",
   "import",
   "automations",
+  "fluxos",
 ];
 
 /** Shell de Atividades: WorkSmart (objetivo → SMART → KR → 5H2W) + Plano de Ação. Sem BIN por enquanto. */
@@ -205,6 +209,12 @@ export function AtividadesShell({
                     active={nav.kind === "automations"}
                     onClick={() => selectView("automations")}
                   />
+                  <NavButton
+                    icon={<Workflow className="h-4 w-4" />}
+                    label="Fluxos de trabalho"
+                    active={nav.kind === "fluxos"}
+                    onClick={() => selectView("fluxos")}
+                  />
                   <Link
                     href="/admin/equipe"
                     className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-text-2 hover:bg-surface-2 hover:text-text-1"
@@ -231,6 +241,9 @@ export function AtividadesShell({
           {nav.kind === "import" && <ImportPanel boards={boards} />}
           {nav.kind === "automations" && variant === "staff" && (
             <AutomationsPanel boards={boards} />
+          )}
+          {nav.kind === "fluxos" && variant === "staff" && (
+            <FluxosPanel boards={boards} />
           )}
           {nav.kind === "board" &&
             (loading ? (

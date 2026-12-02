@@ -64,7 +64,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   ]);
   const isPublicRoute =
     publicRoutes.some((r) => pathname === r) ||
-    pathname.startsWith("/api/cron");
+    pathname.startsWith("/api/cron") ||
+    pathname.startsWith("/api/fluxos/webhook/");
 
   // Escape hatch do auto-login: /login?manual=1 sempre mostra a tela de
   // login de verdade, mesmo com auto-login configurado — usado pra logar
@@ -143,6 +144,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     pathname !== "/privacy" &&
     pathname !== "/terms" &&
     !pathname.startsWith("/api/cron") &&
+    !pathname.startsWith("/api/fluxos/webhook/") &&
     !isManualLogin &&
     !stayWhenAuthenticated.has(pathname)
   ) {

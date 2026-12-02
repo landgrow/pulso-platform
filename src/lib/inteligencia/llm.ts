@@ -1,9 +1,10 @@
 import "server-only";
+import { createGoogle } from "@ai-sdk/google";
 import { groq } from "@ai-sdk/groq";
 import { xai } from "@ai-sdk/xai";
-import type { LanguageModel } from "ai";
+import { generateText, type LanguageModel } from "ai";
 
-export type LlmProviderId = "groq" | "xai";
+export type LlmProviderId = "gemini" | "groq" | "xai";
 
 export interface LlmSetup {
   provider: LlmProviderId;
@@ -12,12 +13,89 @@ export interface LlmSetup {
   model: LanguageModel;
 }
 
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+function geminiApiKey(): string {
+  return (
+    process.env.GEMINI_API_KEY?.trim() ||
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
+    ""
+  );
+}
+
+function geminiSetup(apiKey: string): LlmSetup {
+  const google = createGoogle({ apiKey });
+  return {
+    provider: "gemini",
+    modelId: GEMINI_MODEL,
+    label: "Gemini 3.5 Flash Lite",
+    model: google(GEMINI_MODEL),
+  };
+}
+
+function statusHttp(error: unknown): number {
+  if (error && typeof error === "object" && "statusCode" in error) {
+    const status = error.statusCode;
+    return typeof status === "number" ? status : 0;
+  }
+  return 0;
+}
+
 /**
- * Teste local: Groq é a API gratuita. Grok (xAI) entra só se houver
- * XAI_API_KEY — a API da xAI é paga, não tem faixa free.
+ * Em 23/11/2026 o 3.5 Flash e o 3.8 Flash voltaram ocupados ou no limite.
+ * A leitura fica no 3.5 Flash Lite, que respondeu, e repete se o modelo estiver cheio.
+ */
+export async function textoDoModelo(
+  llm: LlmSetup,
+  input: {
+    system: string;
+    prompt: string;
+    timeout: number;
+    maxOutputTokens: number;
+  },
+): Promise<string> {
+  const pedido = {
+    system: input.system,
+    prompt: input.prompt,
+    maxRetries: 0,
+    timeout: input.timeout,
+    maxOutputTokens: input.maxOutputTokens,
+  };
+  if (llm.provider !== "gemini") {
+    const result = await generateText({ model: llm.model, ...pedido });
+    return result.text;
+  }
+
+  const google = createGoogle({ apiKey: geminiApiKey() });
+  let ultimo: unknown;
+  for (let tentativa = 0; tentativa < 3; tentativa += 1) {
+    try {
+      const result = await generateText({
+        model: google(GEMINI_MODEL),
+        ...pedido,
+        timeout: Math.min(pedido.timeout, 25_000),
+        providerOptions: {
+          google: { thinkingConfig: { thinkingLevel: "minimal" } },
+        },
+      });
+      return result.text;
+    } catch (error) {
+      ultimo = error;
+      const status = statusHttp(error);
+      if (status !== 503 && status !== 429) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+    }
+  }
+  throw ultimo;
+}
+
+/**
+ * A leitura usa a chave que estiver no .env.local.
+ * Gemini entra por GEMINI_API_KEY. Groq e Grok (xAI) continuam disponíveis.
  */
 export function resolveLlm(): LlmSetup | { error: string } {
   const forced = process.env.PULSO_LLM_PROVIDER?.trim().toLowerCase();
+  const geminiKey = geminiApiKey();
   const hasGroq = Boolean(process.env.GROQ_API_KEY);
   const hasXai = Boolean(process.env.XAI_API_KEY);
 
@@ -36,13 +114,33 @@ export function resolveLlm(): LlmSetup | { error: string } {
     };
   }
 
-  if (forced === "groq" || hasGroq) {
+  if (forced === "groq") {
     if (!hasGroq) {
       return {
         error:
-          "Falta GROQ_API_KEY no .env.local. Crie de graça em https://console.groq.com/keys",
+          "PULSO_LLM_PROVIDER=groq, mas GROQ_API_KEY não está no .env.local.",
       };
     }
+    return {
+      provider: "groq",
+      modelId: "llama-3.3-70b-versatile",
+      label: "Llama 3.3 70B (Groq, gratuito)",
+      model: groq("llama-3.3-70b-versatile"),
+    };
+  }
+
+  if (forced === "gemini" || forced === "google") {
+    if (!geminiKey) {
+      return {
+        error: "Falta GEMINI_API_KEY no .env.local.",
+      };
+    }
+    return geminiSetup(geminiKey);
+  }
+
+  if (geminiKey) return geminiSetup(geminiKey);
+
+  if (hasGroq) {
     return {
       provider: "groq",
       modelId: "llama-3.3-70b-versatile",
@@ -62,7 +160,7 @@ export function resolveLlm(): LlmSetup | { error: string } {
 
   return {
     error:
-      "Nenhuma chave de IA para o chat. Para testar sem custo: GROQ_API_KEY em https://console.groq.com/keys (Groq, não é o Grok da xAI). Grok exige XAI_API_KEY paga.",
+      "Nenhuma chave de IA para o chat. Coloque GEMINI_API_KEY no .env.local.",
   };
 }
 

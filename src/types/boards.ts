@@ -1,4 +1,5 @@
 import type { BoardViewConfig } from "@/types/board-view";
+import type { Checklist } from "@/lib/boards/checklists";
 
 export type Prioridade = "alta" | "media" | "baixa";
 
@@ -14,6 +15,13 @@ export interface Subtarefa {
   done: boolean;
   responsavel_id?: string | null;
   responsavel_nome?: string | null;
+  /** Datas no formato AAAA-MM-DD. */
+  prazo?: string | null;
+  data_inicial?: string | null;
+  prioridade?: Prioridade | null;
+  /** Datas ISO completas, gravadas pelo servidor. */
+  criada_em?: string | null;
+  concluida_em?: string | null;
 }
 
 export interface Comentario {
@@ -101,6 +109,12 @@ export interface BoardCard {
   bloqueada_por: string | null;
   position: number;
   custom_values: Record<string, CustomValue>;
+  /** Preenchido quando o cartão é subtarefa de outro. */
+  parent_card_id: string | null;
+  checklists: Checklist[];
+  data_inicial: string | null;
+  concluida_em: string | null;
+  created_at: string | null;
 }
 
 export interface BuiltinFieldConfig {
@@ -134,7 +148,10 @@ export interface Board {
   icon: string;
   color: string;
   columns: BoardColumn[];
+  /** Só os cartões de primeiro nível (as colunas do kanban). */
   cards: BoardCard[];
+  /** Subtarefas: cartões com parent_card_id, fora das colunas. */
+  subcards: BoardCard[];
   properties: BoardProperty[];
   field_config: FieldConfig;
   view_config: BoardViewConfig;

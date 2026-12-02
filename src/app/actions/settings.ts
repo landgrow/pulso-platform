@@ -36,6 +36,9 @@ const prefsSchema = z.object({
   cardCliente: z.boolean(),
   clienteAtraso: z.boolean(),
   binCliente: z.boolean(),
+  sinoMencao: z.boolean().default(true),
+  sinoAtribuicao: z.boolean().default(true),
+  sinoAutomacao: z.boolean().default(true),
 });
 
 export type SettingsActionResult =
