@@ -11,6 +11,7 @@ import {
 } from "@/lib/supabase/organization-server";
 import type { StaffCapabilityId } from "@/lib/auth/staff-access";
 import { authorizeOrg } from "@/lib/auth/org-access";
+import { modosDaEmpresa } from "@/lib/integracoes/modulos";
 import type { RecursoId } from "@/lib/acesso/recursos";
 
 /**
@@ -26,6 +27,8 @@ export interface MeInfo {
   clientSlug: string | null;
   /** Áreas do portal liberadas à pessoa na empresa ativa; null = todas. */
   recursos: RecursoId[] | null;
+  /** O financeiro da empresa ativa vem de integração: o portal mostra a tela. */
+  financeiroAtivo: boolean;
 }
 
 export async function getMyPlatformRole(): Promise<MeInfo> {
@@ -40,11 +43,17 @@ export async function getMyPlatformRole(): Promise<MeInfo> {
     const acesso = await authorizeOrg(active.org.id);
     if (acesso.ok) recursos = acesso.access.recursos;
   }
+  let financeiroAtivo = false;
+  if (active && !internal) {
+    const modos = await modosDaEmpresa(active.org.id).catch(() => null);
+    financeiroAtivo = modos?.financeiro === "integrado";
+  }
   return {
     role,
     capabilities,
     inClientWorkspace: role === null || !internal,
     clientSlug: internal ? null : (active?.org.slug ?? null),
     recursos,
+    financeiroAtivo,
   };
 }

@@ -14,6 +14,7 @@ import {
   type BinAnswers,
 } from "@/lib/bin-v2";
 import { ADMIN_ONLY_BOARD_KIND } from "@/lib/auth/staff-access";
+import { resumoFinanceiroDaEmpresa } from "@/lib/financeiro-cliente/carregar";
 
 const MAX_MEETINGS = 8;
 const MAX_TASKS = 16;
@@ -51,6 +52,8 @@ export interface OrgContextPack {
     coluna: string;
   }[];
   objectives: { title: string; setor: string | null; status: string }[];
+  /** Resumo agregado do financeiro integrado; null sem acesso ou sem dados. */
+  financeiro: string | null;
 }
 
 function clip(text: string, max: number): string {
@@ -94,6 +97,7 @@ function binSectionsFromAnswers(answers: BinAnswers): OrgBinSection[] {
 
 export async function loadOrgContextPack(
   orgId: string,
+  opts: { financeiro?: boolean } = {},
 ): Promise<OrgContextPack | null> {
   const admin = await createAdminClient();
   const { data: org } = await admin
@@ -183,6 +187,9 @@ export async function loadOrgContextPack(
     }));
   }
 
+  const financeiro =
+    opts.financeiro === true ? await resumoFinanceiroDaEmpresa(orgId) : null;
+
   return {
     orgId: org.id as string,
     orgName: org.name as string,
@@ -204,6 +211,7 @@ export async function loadOrgContextPack(
     ),
     tasks,
     objectives: (objectivesRes.data ?? []) as OrgContextPack["objectives"],
+    financeiro,
   };
 }
 
@@ -228,6 +236,7 @@ export function renderOrgContext(pack: OrgContextPack): string {
       lines.push(`  ${item.prompt} → ${item.answer}`);
     }
   }
+  if (pack.financeiro) lines.push("", pack.financeiro);
   if (pack.meetings.length > 0) {
     lines.push("", "Reuniões recentes:");
     for (const meeting of pack.meetings) {

@@ -74,6 +74,7 @@ export function CommandPalette({ me }: { me: MeInfo }): JSX.Element {
     inClientWorkspace,
     clientSlug,
     recursos,
+    financeiroAtivo,
   } = me;
 
   useEffect(() => {
@@ -99,7 +100,9 @@ export function CommandPalette({ me }: { me: MeInfo }): JSX.Element {
   const clientItems =
     slug && (platformRole === null || inClientWorkspace || urlSlug)
       ? filtrarMenuPorRecursos(
-          clientNav(slug),
+          clientNav(slug, {
+            financeiro: slug === clientSlug && financeiroAtivo,
+          }),
           slug,
           slug === clientSlug ? recursos : null,
         )

@@ -6,6 +6,7 @@ import {
   getStaffCapabilities,
 } from "@/lib/supabase/platform-role-server";
 import { authorizeOrg, authorizeClientSlug } from "@/lib/auth/org-access";
+import { podeVerRecurso } from "@/lib/acesso/recursos";
 import { listClientDirectory } from "@/app/actions/clientes";
 import {
   loadCarteiraContext,
@@ -95,7 +96,9 @@ export async function POST(request: Request): Promise<Response> {
       if (!auth.ok) {
         return NextResponse.json({ error: auth.error }, { status: 403 });
       }
-      const pack = await loadOrgContextPack(orgId);
+      const pack = await loadOrgContextPack(orgId, {
+        financeiro: podeVerRecurso(auth.access.recursos, "financeiro"),
+      });
       if (!pack) {
         return NextResponse.json(
           { error: "Empresa sem dossiê (org interna?)." },
@@ -123,7 +126,9 @@ export async function POST(request: Request): Promise<Response> {
     if (!auth.ok) {
       return NextResponse.json({ error: "Sem acesso." }, { status: 403 });
     }
-    const pack = await loadOrgContextPack(auth.org.id);
+    const pack = await loadOrgContextPack(auth.org.id, {
+      financeiro: podeVerRecurso(auth.access.recursos, "financeiro"),
+    });
     if (!pack) {
       return NextResponse.json({ error: "Sem dossiê." }, { status: 400 });
     }

@@ -85,6 +85,7 @@ export function Sidebar({
     inClientWorkspace,
     clientSlug,
     recursos,
+    financeiroAtivo,
   } = me;
 
   const onHqRoute = pathname.startsWith("/admin");
@@ -98,6 +99,8 @@ export function Sidebar({
     clientSlug: urlSlug ?? clientSlug,
     // A lista vale para a empresa ativa; em outra empresa a página confere.
     recursos: urlSlug === null || urlSlug === clientSlug ? recursos : null,
+    financeiroAtivo:
+      (urlSlug === null || urlSlug === clientSlug) && financeiroAtivo,
   });
   const exactHrefs = new Set(nav.client.slice(0, 1).map((i) => i.href));
   const groups: { label: string | null; items: NavLink[] }[] = [

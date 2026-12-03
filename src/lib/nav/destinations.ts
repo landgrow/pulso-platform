@@ -22,9 +22,12 @@ export interface NavLink {
 }
 
 /** Menu do portal do cliente — mesma ordem do protótipo (kanban.html). */
-export function clientNav(slug: string): NavLink[] {
+export function clientNav(
+  slug: string,
+  opts: { financeiro?: boolean } = {},
+): NavLink[] {
   const base = `/clientes/${slug}`;
-  return [
+  const itens: NavLink[] = [
     { href: base, label: "Painel", short: "Painel", icon: "home" },
     {
       href: `${base}/atividades`,
@@ -83,6 +86,17 @@ export function clientNav(slug: string): NavLink[] {
       icon: "settings",
     },
   ];
+  if (opts.financeiro) {
+    // Financeiro vindo do sistema do cliente: entra depois de Métricas.
+    const depois = itens.findIndex((i) => i.href === `${base}/metricas`);
+    itens.splice(depois + 1, 0, {
+      href: `${base}/financeiro`,
+      label: "Financeiro",
+      short: "Caixa",
+      icon: "wallet",
+    });
+  }
+  return itens;
 }
 
 export const HQ_NAV: HqNavItem[] = [
@@ -235,10 +249,13 @@ export function buildNav(opts: {
   platformRole: "platform_admin" | "consultant" | null;
   clientSlug: string | null;
   recursos?: RecursoId[] | null;
+  financeiroAtivo?: boolean;
 }): { client: NavLink[]; hq: NavLink[] } {
   const client = opts.clientSlug
     ? filtrarMenuPorRecursos(
-        clientNav(opts.clientSlug),
+        clientNav(opts.clientSlug, {
+          financeiro: opts.financeiroAtivo === true,
+        }),
         opts.clientSlug,
         opts.recursos ?? null,
       )
