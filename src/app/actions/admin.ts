@@ -6,6 +6,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { generateSlug, ensureUniqueSlug } from "@/lib/utils/slug";
 import { requireCapability } from "@/lib/supabase/platform-role-server";
 import { inviteRedirectTo } from "@/lib/auth/invite-callback";
+import { inserirMembership } from "@/lib/acesso/membership";
+import { limparRecursos, RECURSOS_PADRAO_EQUIPE } from "@/lib/acesso/recursos";
+import { ehModo, ehModulo } from "@/lib/integracoes/catalogo";
 
 // ─── Schemas ─────────────────────────────────────────────────────────────────
 
@@ -13,6 +16,8 @@ const additionalMemberSchema = z.object({
   name: z.string().min(2, "Nome deve ter no mínimo 2 caracteres"),
   email: z.string().email("Email inválido"),
   role: z.enum(["client_member", "client_viewer"]),
+  /** Áreas do portal que a pessoa pode abrir. Vazio/ausente = padrão da equipe. */
+  recursos: z.array(z.string()).optional(),
 });
 
 const optionalEmail = z
@@ -31,6 +36,8 @@ const createClientAccountSchema = z.object({
     .string()
     .min(2, "Nome do cliente deve ter no mínimo 2 caracteres"),
   additionalMembers: z.array(additionalMemberSchema).default([]),
+  /** Por módulo (financeiro, crm...): nativo, integrado ou desligado. */
+  modulos: z.record(z.string(), z.string()).optional(),
 });
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -98,7 +105,8 @@ export async function createClientAccount(
     };
   }
 
-  const { name, email, organizationName, additionalMembers } = parsed.data;
+  const { name, email, organizationName, additionalMembers, modulos } =
+    parsed.data;
   const admin = await createAdminClient();
   const ownerEmail = email.trim();
 
@@ -178,6 +186,32 @@ export async function createClientAccount(
     // se um convite falhar (ex: email já cadastrado), reporta como aviso em
     // vez de desfazer a organização inteira, que já foi criada com sucesso.
     const warnings: string[] = [];
+
+    // Quais módulos o cliente usa do PULSO e quais vêm de integração.
+    const escolhas = Object.entries(modulos ?? {}).filter(
+      ([modulo, modo]) => ehModulo(modulo) && ehModo(modo) && modo !== "nativo",
+    );
+    if (escolhas.length > 0) {
+      const supabase = await createClient();
+      const {
+        data: { user: quemCriou },
+      } = await supabase.auth.getUser();
+      const { error: modulosError } = await admin.from("org_modulos").upsert(
+        escolhas.map(([modulo, modo]) => ({
+          org_id: org.id,
+          modulo,
+          modo,
+          updated_by: quemCriou?.id ?? null,
+        })),
+        { onConflict: "org_id,modulo" },
+      );
+      if (modulosError) {
+        warnings.push(
+          "Módulos não gravados (rode a migration 0061); defina na aba Integrações",
+        );
+      }
+    }
+
     for (const member of additionalMembers) {
       const { data: memberCreated, error: memberInviteError } =
         await admin.auth.admin.inviteUserByEmail(member.email, {
@@ -192,17 +226,24 @@ export async function createClientAccount(
         continue;
       }
 
-      const { error: extraMemberError } = await admin
-        .from("memberships")
-        .insert({
-          user_id: memberCreated.user.id,
-          org_id: org.id,
-          role: member.role,
-        });
+      const lista =
+        member.recursos === undefined
+          ? RECURSOS_PADRAO_EQUIPE
+          : limparRecursos(member.recursos);
+      const vinculo = await inserirMembership(admin, {
+        user_id: memberCreated.user.id,
+        org_id: org.id,
+        role: member.role,
+        recursos: lista,
+      });
 
-      if (extraMemberError) {
-        warnings.push(`${member.email}: ${extraMemberError.message}`);
+      if (vinculo.error) {
+        warnings.push(`${member.email}: ${vinculo.error}`);
         await admin.auth.admin.deleteUser(memberCreated.user.id);
+      } else if (!vinculo.recursosGravados) {
+        warnings.push(
+          `${member.email}: áreas liberadas não gravadas (rode a migration 0062)`,
+        );
       }
     }
 

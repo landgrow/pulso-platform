@@ -11,7 +11,7 @@ export default async function ClienteProjetoPage({
   params: Promise<{ slug: string }>;
 }): Promise<JSX.Element> {
   const { slug } = await params;
-  const auth = await authorizeClientSlug(slug);
+  const auth = await authorizeClientSlug(slug, { recurso: "projeto" });
   if (!auth.ok) notFound();
 
   return <MindMapCanvas orgId={auth.org.id} />;

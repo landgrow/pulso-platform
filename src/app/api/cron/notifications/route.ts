@@ -6,6 +6,7 @@ import { sendMeetingReminders } from "@/lib/meetings/send-invites";
 import { sendCalendarEventReminders } from "@/lib/calendario/reminders";
 import { runDueSalaWorkflows } from "@/lib/sala/run-workflows";
 import { rodarFluxosDoRelogio } from "@/app/actions/boards";
+import { sincronizarConexoesAtivas } from "@/lib/integracoes/sync";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -22,6 +23,8 @@ async function handle(request: Request): Promise<NextResponse> {
     const calendarReminders = await sendCalendarEventReminders(now);
     const workflows = await runDueSalaWorkflows(now);
     const fluxos = await rodarFluxosDoRelogio(process.env.CRON_SECRET ?? "");
+    // Integrações com sistemas do cliente (Conta Azul etc.): uma vez por dia.
+    const integracoes = await sincronizarConexoesAtivas().catch(() => null);
     const result = isDigestHour(now) ? await runNotificationJob(now) : null;
     return NextResponse.json({
       ok: true,
@@ -29,6 +32,7 @@ async function handle(request: Request): Promise<NextResponse> {
       calendarReminders,
       workflows,
       fluxos,
+      integracoes,
       ...(result ?? {}),
     });
   } catch (error) {

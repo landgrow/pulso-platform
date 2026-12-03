@@ -11,6 +11,12 @@ import {
 } from "@/lib/supabase/platform-role-server";
 import { authorizeOrg } from "@/lib/auth/org-access";
 import { inviteRedirectTo } from "@/lib/auth/invite-callback";
+import { inserirMembership } from "@/lib/acesso/membership";
+import {
+  limparRecursos,
+  RECURSOS_PADRAO_EQUIPE,
+  type RecursoId,
+} from "@/lib/acesso/recursos";
 import { setActiveOrganizationCookie } from "@/lib/supabase/organization-server";
 import { parseMoney, isMonthlyPrograma } from "@/lib/financeiro/ledger";
 import type { ClientDirectoryEntry, Programa } from "@/types/clientes";
@@ -50,6 +56,13 @@ const addTeamMemberSchema = z.object({
   name: z.string().min(2, "Nome deve ter no mínimo 2 caracteres"),
   email: z.string().email("Email inválido"),
   role: z.enum(["client_member", "client_viewer"]),
+  recursos: z.array(z.string()).optional(),
+});
+
+const definirRecursosSchema = z.object({
+  orgId: z.string().uuid("Organização inválida"),
+  userId: z.string().uuid("Usuário inválido"),
+  recursos: z.array(z.string()),
 });
 
 const removeTeamMemberSchema = z.object({
@@ -291,7 +304,7 @@ export async function addTeamMember(
     };
   }
 
-  const { orgId, name, email, role: teamRole } = parsed.data;
+  const { orgId, name, email, role: teamRole, recursos } = parsed.data;
   const admin = await createAdminClient();
 
   const { data: created, error: inviteError } =
@@ -318,18 +331,100 @@ export async function addTeamMember(
     };
   }
 
-  const { error: memberError } = await admin.from("memberships").insert({
+  const vinculo = await inserirMembership(admin, {
     user_id: created.user.id,
     org_id: orgId,
     role: teamRole,
+    recursos:
+      recursos === undefined
+        ? RECURSOS_PADRAO_EQUIPE
+        : limparRecursos(recursos),
   });
 
-  if (memberError) {
+  if (vinculo.error) {
     await admin.auth.admin.deleteUser(created.user.id);
-    return { success: false, error: memberError.message };
+    return { success: false, error: vinculo.error };
   }
 
   return { success: true, data: { userId: created.user.id } };
+}
+
+/** Áreas liberadas a cada pessoa da equipe do cliente (null = todas). */
+export async function listarAcessosDaEquipe(
+  orgId: string,
+): Promise<Result<Record<string, RecursoId[] | null>>> {
+  const gate = await requireAdminOrConsultant();
+  if (!gate.ok) return { success: false, error: gate.error };
+  if (!z.string().uuid().safeParse(orgId).success) {
+    return { success: false, error: "Organização inválida" };
+  }
+  const admin = await createAdminClient();
+  const { data, error } = await admin
+    .from("memberships")
+    .select("user_id, recursos")
+    .eq("org_id", orgId);
+  if (error) {
+    // Migration 0062 pendente: ninguém tem restrição ainda.
+    return { success: true, data: {} };
+  }
+  const mapa: Record<string, RecursoId[] | null> = {};
+  for (const linha of data ?? []) {
+    const bruto = linha.recursos as unknown;
+    mapa[linha.user_id as string] = Array.isArray(bruto)
+      ? limparRecursos(bruto)
+      : null;
+  }
+  return { success: true, data: mapa };
+}
+
+/** Define o que uma pessoa da equipe pode abrir. O dono não é limitado. */
+export async function definirRecursosDoMembro(
+  raw: unknown,
+): Promise<Result<{ recursos: RecursoId[] }>> {
+  const supabase = await createClient();
+  const role = await getPlatformRole(supabase);
+  if (role !== "platform_admin") {
+    return {
+      success: false,
+      error: "Apenas administradores podem mudar o acesso.",
+    };
+  }
+  const parsed = definirRecursosSchema.safeParse(raw);
+  if (!parsed.success) return { success: false, error: "Dados inválidos" };
+
+  const { orgId, userId } = parsed.data;
+  const recursos = limparRecursos(parsed.data.recursos);
+  const admin = await createAdminClient();
+
+  const { data: membership } = await admin
+    .from("memberships")
+    .select("role")
+    .eq("org_id", orgId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!membership) return { success: false, error: "Pessoa não encontrada" };
+  if (membership.role === "client_owner") {
+    return {
+      success: false,
+      error: "O proprietário sempre vê tudo; não dá para limitar.",
+    };
+  }
+
+  const { error } = await admin
+    .from("memberships")
+    .update({ recursos })
+    .eq("org_id", orgId)
+    .eq("user_id", userId);
+  if (error) {
+    return {
+      success: false,
+      error: error.message.toLowerCase().includes("recursos")
+        ? "Rode a migration 0062 no Supabase antes de limitar o acesso."
+        : "Não foi possível salvar.",
+    };
+  }
+  revalidatePath("/admin/clientes");
+  return { success: true, data: { recursos } };
 }
 
 /** Remove o acesso de um usuário do time — não deixa remover o dono por aqui. */

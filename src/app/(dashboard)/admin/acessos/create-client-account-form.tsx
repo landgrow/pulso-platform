@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,13 @@ import {
   type CreateClientAccountResult,
 } from "@/app/actions/admin";
 import { TEAM_ROLE_LABELS } from "@/types/clientes";
+import { RecursosPicker } from "@/components/acesso/recursos-picker";
+import {
+  ModulosEscolha,
+  MODULOS_PADRAO,
+  type EscolhaDeModulos,
+} from "@/components/integracoes/modulos-escolha";
+import { RECURSOS_PADRAO_EQUIPE } from "@/lib/acesso/recursos";
 import { toast } from "sonner";
 import { Loader2, MailCheck, Plus, Trash2, UserPlus } from "lucide-react";
 
@@ -26,6 +33,7 @@ const memberSchema = z.object({
   name: z.string().min(2, "Nome deve ter no mínimo 2 caracteres"),
   email: z.string().email("Email inválido"),
   role: z.enum(["client_member", "client_viewer"]),
+  recursos: z.array(z.string()),
 });
 
 const optionalEmail = z
@@ -44,6 +52,7 @@ const schema = z.object({
     .string()
     .min(2, "Nome do cliente deve ter no mínimo 2 caracteres"),
   additionalMembers: z.array(memberSchema),
+  modulos: z.record(z.string(), z.string()),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -63,11 +72,18 @@ export function CreateClientAccountForm({
     handleSubmit,
     reset,
     control,
+    setValue,
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { email: "", additionalMembers: [] },
+    defaultValues: {
+      email: "",
+      additionalMembers: [],
+      modulos: MODULOS_PADRAO,
+    },
   });
+  const modulos = useWatch({ control, name: "modulos" }) as EscolhaDeModulos;
+  const equipe = useWatch({ control, name: "additionalMembers" });
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -83,7 +99,7 @@ export function CreateClientAccountForm({
         return;
       }
       setCreated(result);
-      reset({ email: "", additionalMembers: [] });
+      reset({ email: "", additionalMembers: [], modulos: MODULOS_PADRAO });
       if (result.warnings.length > 0) {
         toast.warning(
           `Cliente cadastrado, mas houve problema com: ${result.warnings.join("; ")}`,
@@ -151,50 +167,71 @@ export function CreateClientAccountForm({
 
       <div className="space-y-3 border-t border-border pt-4">
         <div>
+          <p className="text-sm font-medium">Módulos do cliente</p>
+          <p className="text-xs text-text-2">
+            Para cada área: a empresa vai usar a do PULSO ou já tem sistema
+            próprio e vamos integrar? Dá para mudar depois na aba Integrações.
+          </p>
+        </div>
+        <ModulosEscolha
+          value={modulos}
+          onChange={(valor) => setValue("modulos", valor)}
+          disabled={isLoading}
+        />
+      </div>
+
+      <div className="space-y-3 border-t border-border pt-4">
+        <div>
           <p className="text-sm font-medium">Outras pessoas da equipe</p>
           <p className="text-xs text-text-2">
             Sócio, financeiro, comercial — cada um recebe o convite.
           </p>
         </div>
         {fields.map((field, index) => (
-          <div
-            key={field.id}
-            className="grid sm:grid-cols-[1fr_1fr_auto_auto] gap-2"
-          >
-            <Input
-              type="text"
-              placeholder="Nome"
-              {...register(`additionalMembers.${index}.name`)}
+          <div key={field.id} className="space-y-2">
+            <div className="grid sm:grid-cols-[1fr_1fr_auto_auto] gap-2">
+              <Input
+                type="text"
+                placeholder="Nome"
+                {...register(`additionalMembers.${index}.name`)}
+                disabled={isLoading}
+              />
+              <Input
+                type="email"
+                placeholder="email@empresa.com"
+                autoComplete="off"
+                {...register(`additionalMembers.${index}.email`)}
+                disabled={isLoading}
+              />
+              <select
+                className="flex h-9 rounded-md border border-border bg-surface-1 px-2 text-sm shadow-sm"
+                {...register(`additionalMembers.${index}.role`)}
+                disabled={isLoading}
+              >
+                <option value="client_member">
+                  {TEAM_ROLE_LABELS.client_member}
+                </option>
+                <option value="client_viewer">
+                  {TEAM_ROLE_LABELS.client_viewer}
+                </option>
+              </select>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={() => remove(index)}
+                disabled={isLoading}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+            <RecursosPicker
+              value={equipe?.[index]?.recursos ?? []}
+              onChange={(valor) =>
+                setValue(`additionalMembers.${index}.recursos`, valor)
+              }
               disabled={isLoading}
             />
-            <Input
-              type="email"
-              placeholder="email@empresa.com"
-              autoComplete="off"
-              {...register(`additionalMembers.${index}.email`)}
-              disabled={isLoading}
-            />
-            <select
-              className="flex h-9 rounded-md border border-border bg-surface-1 px-2 text-sm shadow-sm"
-              {...register(`additionalMembers.${index}.role`)}
-              disabled={isLoading}
-            >
-              <option value="client_member">
-                {TEAM_ROLE_LABELS.client_member}
-              </option>
-              <option value="client_viewer">
-                {TEAM_ROLE_LABELS.client_viewer}
-              </option>
-            </select>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={() => remove(index)}
-              disabled={isLoading}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
           </div>
         ))}
       </div>
@@ -203,7 +240,14 @@ export function CreateClientAccountForm({
         type="button"
         variant="outline"
         size="sm"
-        onClick={() => append({ name: "", email: "", role: "client_member" })}
+        onClick={() =>
+          append({
+            name: "",
+            email: "",
+            role: "client_member",
+            recursos: [...RECURSOS_PADRAO_EQUIPE],
+          })
+        }
         disabled={isLoading}
       >
         <Plus className="mr-1.5 h-3.5 w-3.5" />

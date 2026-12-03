@@ -11,7 +11,7 @@ export default async function ClienteCalendarioPage({
   params: Promise<{ slug: string }>;
 }): Promise<JSX.Element> {
   const { slug } = await params;
-  const auth = await authorizeClientSlug(slug);
+  const auth = await authorizeClientSlug(slug, { recurso: "calendario" });
   if (!auth.ok) notFound();
 
   return (

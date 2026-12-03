@@ -23,6 +23,7 @@ import {
   CalendarRange,
 } from "lucide-react";
 import type { MeInfo } from "@/app/actions/me";
+import { filtrarMenuPorRecursos } from "@/lib/acesso/recursos";
 import {
   CommandDialog,
   CommandEmpty,
@@ -72,6 +73,7 @@ export function CommandPalette({ me }: { me: MeInfo }): JSX.Element {
     capabilities,
     inClientWorkspace,
     clientSlug,
+    recursos,
   } = me;
 
   useEffect(() => {
@@ -96,7 +98,11 @@ export function CommandPalette({ me }: { me: MeInfo }): JSX.Element {
   const slug = urlSlug ?? clientSlug;
   const clientItems =
     slug && (platformRole === null || inClientWorkspace || urlSlug)
-      ? clientNav(slug)
+      ? filtrarMenuPorRecursos(
+          clientNav(slug),
+          slug,
+          slug === clientSlug ? recursos : null,
+        )
       : [];
   const visible =
     platformRole === null

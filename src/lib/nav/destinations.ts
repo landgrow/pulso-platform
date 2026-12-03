@@ -1,4 +1,5 @@
 import type { StaffCapabilityId } from "@/lib/auth/staff-access";
+import { filtrarMenuPorRecursos, type RecursoId } from "@/lib/acesso/recursos";
 
 export type NavVisibility = "all" | "client" | StaffCapabilityId;
 
@@ -233,8 +234,15 @@ export function buildNav(opts: {
   onHqRoute: boolean;
   platformRole: "platform_admin" | "consultant" | null;
   clientSlug: string | null;
+  recursos?: RecursoId[] | null;
 }): { client: NavLink[]; hq: NavLink[] } {
-  const client = opts.clientSlug ? clientNav(opts.clientSlug) : [];
+  const client = opts.clientSlug
+    ? filtrarMenuPorRecursos(
+        clientNav(opts.clientSlug),
+        opts.clientSlug,
+        opts.recursos ?? null,
+      )
+    : [];
   if (opts.platformRole === null) {
     return {
       client:

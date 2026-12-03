@@ -13,6 +13,7 @@ import {
   FileText,
   FolderOpen,
   Loader2,
+  Plug,
 } from "lucide-react";
 import {
   Card,
@@ -37,6 +38,7 @@ import { AtividadesShell } from "@/components/atividades/atividades-shell";
 import { MindMapCanvas } from "@/components/mindmaps/mind-map-canvas";
 import { CrmShell } from "@/components/crm/crm-shell";
 import { DocumentsDrive } from "@/components/documentos/documents-drive";
+import { IntegracoesPainel } from "@/components/integracoes/integracoes-painel";
 import { FadeSwap } from "@/components/ui/fade-swap";
 import { AddTeamMemberForm } from "./add-team-member-form";
 import { RemoveTeamMemberButton } from "./remove-team-member-button";
@@ -56,7 +58,8 @@ type Tab =
   | "documentos"
   | "atividades"
   | "mapa-mental"
-  | "crm";
+  | "crm"
+  | "integracoes";
 
 const TABS: Tab[] = [
   "visao-geral",
@@ -68,6 +71,7 @@ const TABS: Tab[] = [
   "atividades",
   "mapa-mental",
   "crm",
+  "integracoes",
 ];
 
 interface Props {
@@ -168,6 +172,12 @@ export function AdminClienteTabs({
           active={tab === "crm"}
           onClick={() => setTab("crm")}
         />
+        <TabButton
+          icon={<Plug className="h-4 w-4" />}
+          label="Integrações"
+          active={tab === "integracoes"}
+          onClick={() => setTab("integracoes")}
+        />
       </div>
 
       <FadeSwap swapKey={tab}>
@@ -199,6 +209,9 @@ export function AdminClienteTabs({
         {tab === "documentos" && <DocumentsDrive orgId={orgId} />}
         {tab === "atividades" && <AtividadesShell orgId={orgId} />}
         {tab === "mapa-mental" && <MindMapCanvas orgId={orgId} />}
+        {tab === "integracoes" && (
+          <IntegracoesPainel orgId={orgId} orgSlug={orgSlug} />
+        )}
         {tab === "crm" &&
           (internalOrgId ? (
             <CrmShell orgId={internalOrgId} />

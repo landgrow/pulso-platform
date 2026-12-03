@@ -12,7 +12,7 @@ export default async function ClienteObjetivosPage({
   params: Promise<{ slug: string }>;
 }): Promise<JSX.Element> {
   const { slug } = await params;
-  const auth = await authorizeClientSlug(slug);
+  const auth = await authorizeClientSlug(slug, { recurso: "objetivos" });
   if (!auth.ok) notFound();
 
   return (

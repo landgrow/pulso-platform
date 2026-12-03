@@ -8,6 +8,11 @@ import {
   getPlatformRole,
   type PlatformRole,
 } from "@/lib/supabase/platform-role-server";
+import {
+  limparRecursos,
+  podeVerRecurso,
+  type RecursoId,
+} from "@/lib/acesso/recursos";
 
 export interface OrgAccess {
   user: User;
@@ -15,10 +20,47 @@ export interface OrgAccess {
   platformRole: PlatformRole | null;
   memberRole: string | null;
   canWrite: boolean;
+  /** Recursos liberados à pessoa; null = sem restrição (equipe, dono ou sem lista). */
+  recursos: RecursoId[] | null;
 }
 
 export type OrgAccessResult =
   { ok: true; access: OrgAccess } | { ok: false; error: string };
+
+/**
+ * Papel e recursos da pessoa na org. Se a coluna `recursos` ainda não existe
+ * (migration 0062 não rodada), cai para só o papel: sem restrição por recurso,
+ * como era antes, em vez de derrubar o acesso de todo mundo.
+ */
+async function lerMembership(
+  admin: Awaited<ReturnType<typeof createAdminClient>>,
+  userId: string,
+  orgId: string,
+): Promise<{ role: string; recursos: RecursoId[] | null } | null> {
+  const completa = await admin
+    .from("memberships")
+    .select("role, recursos")
+    .eq("user_id", userId)
+    .eq("org_id", orgId)
+    .maybeSingle();
+  if (!completa.error) {
+    if (!completa.data) return null;
+    const bruto = completa.data.recursos as unknown;
+    return {
+      role: completa.data.role as string,
+      recursos: Array.isArray(bruto) ? limparRecursos(bruto) : null,
+    };
+  }
+  const simples = await admin
+    .from("memberships")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("org_id", orgId)
+    .maybeSingle();
+  return simples.data
+    ? { role: simples.data.role as string, recursos: null }
+    : null;
+}
 
 /**
  * Checagem única de acesso a uma org, pra toda action que depois usa o client
@@ -33,28 +75,29 @@ const accessForOrg = cache(async (orgId: string): Promise<OrgAccessResult> => {
 
   const supabase = await createClient();
   const admin = await createAdminClient();
-  const [{ data: canAccess, error }, platformRole, { data: membership }] =
+  const [{ data: canAccess, error }, platformRole, membership] =
     await Promise.all([
       supabase.rpc("can_access_org", { org_id: orgId }),
       getPlatformRole(),
-      admin
-        .from("memberships")
-        .select("role")
-        .eq("user_id", user.id)
-        .eq("org_id", orgId)
-        .maybeSingle(),
+      lerMembership(admin, user.id, orgId),
     ]);
   if (error || !canAccess) {
     return { ok: false, error: "Sem acesso a esta organização" };
   }
 
-  const memberRole = (membership?.role as string | undefined) ?? null;
+  const memberRole = membership?.role ?? null;
   const canWrite =
     platformRole !== null ||
     (memberRole !== null && memberRole !== "client_viewer");
+  // Equipe Land Grow e proprietário veem tudo; só membro e visualizador
+  // com lista gravada ficam limitados a ela.
+  const recursos =
+    platformRole !== null || memberRole === "client_owner"
+      ? null
+      : (membership?.recursos ?? null);
   return {
     ok: true,
-    access: { user, orgId, platformRole, memberRole, canWrite },
+    access: { user, orgId, platformRole, memberRole, canWrite, recursos },
   };
 });
 
@@ -82,7 +125,7 @@ export interface ClientOrg {
  */
 export async function authorizeClientSlug(
   slug: string,
-  opts: { write?: boolean } = {},
+  opts: { write?: boolean; recurso?: RecursoId } = {},
 ): Promise<
   { ok: true; org: ClientOrg; access: OrgAccess } | { ok: false; error: string }
 > {
@@ -95,8 +138,14 @@ export async function authorizeClientSlug(
   if (!org || org.deleted_at || org.is_internal) {
     return { ok: false, error: "Organização não encontrada" };
   }
-  const result = await authorizeOrg(org.id as string, opts);
+  const result = await authorizeOrg(
+    org.id as string,
+    opts.write ? { write: true } : {},
+  );
   if (!result.ok) return result;
+  if (opts.recurso && !podeVerRecurso(result.access.recursos, opts.recurso)) {
+    return { ok: false, error: "Sem acesso a esta área" };
+  }
   return {
     ok: true,
     org: {

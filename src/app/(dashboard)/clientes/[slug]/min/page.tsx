@@ -14,7 +14,7 @@ export default async function ClienteMinPage({
   params: Promise<{ slug: string }>;
 }): Promise<JSX.Element> {
   const { slug } = await params;
-  const auth = await authorizeClientSlug(slug);
+  const auth = await authorizeClientSlug(slug, { recurso: "min" });
   if (!auth.ok) notFound();
 
   const summary = await getMinSummaryForOrg(auth.org.id);

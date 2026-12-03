@@ -13,7 +13,7 @@ export default async function ClienteCentralIaPage({
   params: Promise<{ slug: string }>;
 }): Promise<JSX.Element> {
   const { slug } = await params;
-  const auth = await authorizeClientSlug(slug);
+  const auth = await authorizeClientSlug(slug, { recurso: "central_ia" });
   if (!auth.ok) notFound();
 
   const llm = resolveLlm();

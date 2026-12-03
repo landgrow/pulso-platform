@@ -28,7 +28,7 @@ export default async function ClienteMetricasPage({
   params: Promise<{ slug: string }>;
 }): Promise<JSX.Element> {
   const { slug } = await params;
-  const auth = await authorizeClientSlug(slug);
+  const auth = await authorizeClientSlug(slug, { recurso: "metricas" });
   if (!auth.ok) notFound();
 
   const [{ objectives, krs }, overview] = await Promise.all([

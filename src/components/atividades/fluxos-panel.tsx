@@ -889,9 +889,13 @@ function ConfigDaEtapa({
             <option value="card_movido">
               Quando uma tarefa entra numa coluna
             </option>
-            <option value="webhook">
-              Webhook (outro sistema chama uma URL)
-            </option>
+            {/* Escondido para fluxos novos: integrações com sistemas do cliente
+                ficam na aba Integrações. Fluxos que já usam webhook continuam. */}
+            {g.tipo === "webhook" ? (
+              <option value="webhook">
+                Webhook (outro sistema chama uma URL)
+              </option>
+            ) : null}
             <option value="agendado">Agendado (todo dia ou toda semana)</option>
           </select>
         </label>

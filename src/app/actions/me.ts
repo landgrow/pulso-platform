@@ -10,6 +10,8 @@ import {
   isActiveOrgInternal,
 } from "@/lib/supabase/organization-server";
 import type { StaffCapabilityId } from "@/lib/auth/staff-access";
+import { authorizeOrg } from "@/lib/auth/org-access";
+import type { RecursoId } from "@/lib/acesso/recursos";
 
 /**
  * Papel de plataforma do usuário logado, sem exigir nenhum papel específico
@@ -22,6 +24,8 @@ export interface MeInfo {
   capabilities: StaffCapabilityId[];
   inClientWorkspace: boolean;
   clientSlug: string | null;
+  /** Áreas do portal liberadas à pessoa na empresa ativa; null = todas. */
+  recursos: RecursoId[] | null;
 }
 
 export async function getMyPlatformRole(): Promise<MeInfo> {
@@ -31,10 +35,16 @@ export async function getMyPlatformRole(): Promise<MeInfo> {
     isActiveOrgInternal(),
     getActiveOrganization(),
   ]);
+  let recursos: RecursoId[] | null = null;
+  if (role === null && active) {
+    const acesso = await authorizeOrg(active.org.id);
+    if (acesso.ok) recursos = acesso.access.recursos;
+  }
   return {
     role,
     capabilities,
     inClientWorkspace: role === null || !internal,
     clientSlug: internal ? null : (active?.org.slug ?? null),
+    recursos,
   };
 }
