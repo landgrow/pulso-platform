@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -66,6 +67,7 @@ export function CreateClientAccountForm({
 }): JSX.Element {
   const [isLoading, setIsLoading] = useState(false);
   const [created, setCreated] = useState<CreatedAccount | null>(null);
+  const [precisaConectar, setPrecisaConectar] = useState(false);
 
   const {
     register,
@@ -99,6 +101,9 @@ export function CreateClientAccountForm({
         return;
       }
       setCreated(result);
+      setPrecisaConectar(
+        Object.values(data.modulos).some((modo) => modo === "integrado"),
+      );
       reset({ email: "", additionalMembers: [], modulos: MODULOS_PADRAO });
       if (result.warnings.length > 0) {
         toast.warning(
@@ -301,6 +306,13 @@ export function CreateClientAccountForm({
           </CardHeader>
           <CardContent className="space-y-2">
             <p className="text-xs text-text-2">Organização: {created.slug}</p>
+            {precisaConectar ? (
+              <Button asChild size="sm">
+                <Link href={`/admin/clientes/${created.slug}?tab=integracoes`}>
+                  Conectar os sistemas do cliente
+                </Link>
+              </Button>
+            ) : null}
             {created.warnings.length > 0 && (
               <div className="text-xs text-warning space-y-1">
                 {created.warnings.map((w) => (
