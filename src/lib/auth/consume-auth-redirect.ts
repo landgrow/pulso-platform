@@ -6,6 +6,7 @@ import {
   parseAuthCallbackParams,
   type AuthCallbackParams,
 } from "@/lib/auth/invite-callback";
+import { cookiesDeSessao } from "@/lib/auth/sessao";
 
 const OTP_TYPES = new Set<string>([
   "invite",
@@ -16,7 +17,17 @@ const OTP_TYPES = new Set<string>([
   "email_change",
 ]);
 
+/** Entrou agora por link de email: vale como um login novo. */
+function marcarEntrada(): void {
+  for (const { name, value, options } of cookiesDeSessao()) {
+    const validade = options.maxAge ? `; Max-Age=${options.maxAge}` : "";
+    const seguro = options.secure ? "; Secure" : "";
+    document.cookie = `${name}=${value}; Path=/; SameSite=Lax${validade}${seguro}`;
+  }
+}
+
 function stripAuthParamsFromUrl(): void {
+  marcarEntrada();
   const url = new URL(window.location.href);
   url.hash = "";
   url.searchParams.delete("code");

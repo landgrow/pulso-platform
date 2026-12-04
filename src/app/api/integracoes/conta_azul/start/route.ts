@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { autorizarGestaoDeIntegracoes } from "@/lib/integracoes/acesso";
+import { modosDaEmpresa } from "@/lib/integracoes/modulos";
+import { verificadoEmDuasEtapas } from "@/lib/financeiro-cliente/acesso";
 import {
   chaveDeIntegracaoConfigurada,
   assinarEstadoOAuth,
@@ -51,6 +53,16 @@ export async function GET(request: Request): Promise<NextResponse> {
   const gate = await autorizarGestaoDeIntegracoes(org.id as string);
   if (!gate.ok) {
     return NextResponse.json({ error: gate.error }, { status: 403 });
+  }
+  // Pela empresa: só se a Land Grow liberou a integração e com o código confirmado.
+  if (!gate.equipe) {
+    const modos = await modosDaEmpresa(org.id as string);
+    if (modos.financeiro !== "integrado" || !(await verificadoEmDuasEtapas())) {
+      return NextResponse.json(
+        { error: "Abra o Financeiro, confirme o código e tente de novo." },
+        { status: 403 },
+      );
+    }
   }
 
   const state = assinarEstadoOAuth({

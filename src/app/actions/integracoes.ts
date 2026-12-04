@@ -193,6 +193,13 @@ async function conexaoDaEmpresa(
   if (!data) return { success: false, error: "Conexão não encontrada." };
   const gate = await autorizarGestaoDeIntegracoes(data.org_id as string);
   if (!gate.ok) return { success: false, error: gate.error };
+  // Atualizar e desconectar mexem nos dados: a empresa confirma o código antes.
+  if (!gate.equipe && !(await verificadoEmDuasEtapas())) {
+    return {
+      success: false,
+      error: "Confirme o código de verificação. Recarregue a página.",
+    };
+  }
   return {
     success: true,
     data: {

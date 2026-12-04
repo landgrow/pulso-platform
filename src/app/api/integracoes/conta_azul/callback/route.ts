@@ -11,6 +11,7 @@ import {
   guardarTokensContaAzul,
   sincronizarContaAzul,
 } from "@/lib/integracoes/sync";
+import { verificadoEmDuasEtapas } from "@/lib/financeiro-cliente/acesso";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -31,32 +32,40 @@ export async function GET(request: Request): Promise<NextResponse> {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
-  const voltar = (slug: string | null, resultado: string): NextResponse =>
-    NextResponse.redirect(
-      slug
-        ? `${appUrl()}/admin/clientes/${slug}?tab=integracoes&conta_azul=${resultado}`
-        : `${appUrl()}/configuracoes/integracoes?conta_azul=${resultado}`,
-    );
-
-  if (url.searchParams.get("error") || !code || !state) {
-    return voltar(null, "cancelado");
-  }
-  const estado = lerEstadoOAuth(state);
-  if (!estado || estado.provedor !== "conta_azul" || !estado.consentimento) {
-    return voltar(null, "estado");
-  }
+  const estado = state ? lerEstadoOAuth(state) : null;
 
   const admin = await createAdminClient();
-  const { data: org } = await admin
-    .from("organizations")
-    .select("id, slug")
-    .eq("id", estado.orgId)
-    .maybeSingle();
-  const slug = (org?.slug as string | undefined) ?? null;
+  const { data: org } = estado
+    ? await admin
+        .from("organizations")
+        .select("id, slug")
+        .eq("id", estado.orgId)
+        .maybeSingle()
+    : { data: null };
+  const gate = estado ? await autorizarGestaoDeIntegracoes(estado.orgId) : null;
 
-  const gate = await autorizarGestaoDeIntegracoes(estado.orgId);
-  if (!org || !gate.ok || gate.userId !== estado.userId) {
-    return voltar(slug, "estado");
+  // A equipe volta para a ficha da empresa; a própria empresa, para o Financeiro.
+  const voltar = (resultado: string): NextResponse => {
+    const slug = (org?.slug as string | undefined) ?? null;
+    if (!slug) return NextResponse.redirect(`${appUrl()}/dashboard`);
+    return NextResponse.redirect(
+      gate?.ok && gate.equipe
+        ? `${appUrl()}/admin/clientes/${slug}?tab=integracoes&conta_azul=${resultado}`
+        : `${appUrl()}/clientes/${slug}/financeiro?conta_azul=${resultado}`,
+    );
+  };
+
+  if (url.searchParams.get("error") || !code || !state) {
+    return voltar("cancelado");
+  }
+  if (!estado || estado.provedor !== "conta_azul" || !estado.consentimento) {
+    return voltar("estado");
+  }
+  if (!org || !gate?.ok || gate.userId !== estado.userId) {
+    return voltar("estado");
+  }
+  if (!gate.equipe && !(await verificadoEmDuasEtapas())) {
+    return voltar("estado");
   }
 
   try {
@@ -90,9 +99,9 @@ export async function GET(request: Request): Promise<NextResponse> {
     await guardarTokensContaAzul(conexao.id as string, tokens, idEmpresa);
     // Primeira leitura já agora; se falhar, a tela mostra o motivo e o cron tenta de novo.
     await sincronizarContaAzul(conexao.id as string);
-    return voltar(slug, "ok");
+    return voltar("ok");
   } catch (erro) {
     console.error("[integracoes] conta_azul callback:", erroSeguro(erro));
-    return voltar(slug, "erro");
+    return voltar("erro");
   }
 }

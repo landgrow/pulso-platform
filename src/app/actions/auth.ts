@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { isRateLimited } from "@/lib/supabase/rate-limit";
 import { passwordResetRedirectTo } from "@/lib/auth/invite-callback";
 import { ACTIVE_ORG_COOKIE, resolveHomePath } from "@/lib/auth/client-portal";
+import { cookiesDeSessao } from "@/lib/auth/sessao";
 
 // ─── Schemas de validação ────────────────────────────────────────────────────
 
@@ -131,9 +132,12 @@ export async function signIn(raw: unknown): Promise<SignInResult> {
     return { success: false, error: error.message, code: "invalid" };
   }
 
+  const cookieStore = await cookies();
+  for (const c of cookiesDeSessao()) {
+    cookieStore.set(c.name, c.value, c.options);
+  }
   const userId = signedIn.user?.id;
   if (!userId) return { success: true, redirectTo: "/dashboard" };
-  const cookieStore = await cookies();
   const redirectTo = await resolveHomePath(
     supabase,
     userId,

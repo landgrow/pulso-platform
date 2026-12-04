@@ -33,6 +33,8 @@ type Admin = Awaited<ReturnType<typeof createAdminClient>>;
 
 const IMPORTACAO = "importacao";
 const FALHA = "Não consegui gravar agora. Tente de novo.";
+const SO_INTEGRACAO =
+  "Nesta empresa os lançamentos vêm do sistema conectado, não de envio manual.";
 
 const slugSchema = z.string().min(1).max(80);
 const dataSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida");
@@ -58,6 +60,8 @@ async function abrir(slug: string): Promise<
       orgId: string;
       userId: string;
       dono: boolean;
+      /** Empresa integrada não envia arquivo nem lança à mão. */
+      integrado: boolean;
     }
   | { ok: false; error: string }
 > {
@@ -87,6 +91,7 @@ async function abrir(slug: string): Promise<
     orgId: auth.org.id,
     userId: auth.access.user.id,
     dono: auth.access.memberRole === "client_owner",
+    integrado: modos.financeiro === "integrado",
   };
 }
 
@@ -155,6 +160,7 @@ export async function previaImportacao(
   }
   const acesso = await abrir(slug);
   if (!acesso.ok) return { success: false, error: acesso.error };
+  if (acesso.integrado) return { success: false, error: SO_INTEGRACAO };
 
   const leitura = lerPlanilha(
     parsed.data.linhas,
@@ -212,6 +218,7 @@ export async function confirmarImportacao(
   }
   const acesso = await abrir(slug);
   if (!acesso.ok) return { success: false, error: acesso.error };
+  if (acesso.integrado) return { success: false, error: SO_INTEGRACAO };
 
   try {
     const { itens } = parsed.data;
@@ -298,6 +305,7 @@ export async function criarLancamentoDoCliente(
   }
   const acesso = await abrir(slug);
   if (!acesso.ok) return { success: false, error: acesso.error };
+  if (acesso.integrado) return { success: false, error: SO_INTEGRACAO };
   const l = parsed.data;
 
   let descricao: string;

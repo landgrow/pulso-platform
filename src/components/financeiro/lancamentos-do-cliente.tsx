@@ -86,6 +86,7 @@ export function LancamentosDoCliente({
   slug,
   hoje,
   podeEditar,
+  integrado = false,
   registros,
   total,
   lotes,
@@ -93,6 +94,8 @@ export function LancamentosDoCliente({
   slug: string;
   hoje: string;
   podeEditar: boolean;
+  /** Empresa integrada: sem envio de arquivo nem lançamento manual. */
+  integrado?: boolean;
   registros: RegistroDoCliente[];
   total: number;
   lotes: LoteImportado[];
@@ -252,7 +255,7 @@ export function LancamentosDoCliente({
         <h2 className="text-xs font-semibold uppercase tracking-wide text-text-2">
           Lançamentos
         </h2>
-        {podeEditar ? (
+        {podeEditar && !integrado ? (
           <div className="flex gap-2">
             <input
               ref={arquivoRef}

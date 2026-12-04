@@ -6,6 +6,7 @@ import {
   HASH_FORWARD_HTML,
   resolveAuthCallbackNext,
 } from "@/lib/auth/invite-callback";
+import { cookiesDeSessao } from "@/lib/auth/sessao";
 
 type CookieToSet = {
   name: string;
@@ -58,6 +59,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       pending.forEach(({ name, value, options }) => {
         res.cookies.set({ name, value, ...options });
       });
+      for (const c of cookiesDeSessao()) {
+        res.cookies.set(c.name, c.value, c.options);
+      }
       return res;
     }
 

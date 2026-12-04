@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { ACTIVE_ORG_COOKIE, resolveHomePath } from "@/lib/auth/client-portal";
 import { hqPathRequiresStaff } from "@/lib/auth/hq-guard";
+import { cookiesDeSessao, sessaoEncerrada } from "@/lib/auth/sessao";
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   // `res` precisa ser reatribuível (let, não const) — o setAll abaixo troca a
@@ -34,9 +35,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   // Atualiza/refresca a sessão — verifica JWT e renova refresh token se necessário.
   const {
-    data: { user },
+    data: { user: usuarioDoToken },
     error,
   } = await supabase.auth.getUser();
+  let user = usuarioDoToken;
 
   // Detecta sessão expirada para mostrar mensagem amigável.
   const isExpired =
@@ -73,6 +75,35 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const isManualLogin =
     pathname === "/login" && request.nextUrl.searchParams.has("manual");
 
+  const autoLoginDeDesenvolvimento = Boolean(
+    process.env.NODE_ENV === "development" &&
+    process.env.DEV_AUTO_LOGIN_EMAIL &&
+    process.env.DEV_AUTO_LOGIN_PASSWORD,
+  );
+
+  // Navegador foi fechado ou ficou parado: o token do Supabase ainda vale,
+  // mas a pessoa precisa entrar de novo.
+  if (
+    user &&
+    !autoLoginDeDesenvolvimento &&
+    !stayWhenAuthenticated.has(pathname) &&
+    sessaoEncerrada((nome) => request.cookies.has(nome))
+  ) {
+    // "local": encerra só este navegador, não os outros aparelhos da pessoa.
+    await supabase.auth.signOut({ scope: "local" });
+    user = null;
+    if (!isPublicRoute) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.search = "";
+      url.searchParams.set("expired", "1");
+      url.searchParams.set("redirectTo", pathname);
+      const saida = NextResponse.redirect(url);
+      res.cookies.getAll().forEach((cookie) => saida.cookies.set(cookie));
+      return saida;
+    }
+  }
+
   // Sessão expirada — redireciona para login com parâmetro.
   if (!isPublicRoute && isExpired) {
     const url = request.nextUrl.clone();
@@ -86,19 +117,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // configurável por engano — nunca é "development" num deploy real. Sem
   // sessão, evita a tela de login toda hora durante o trabalho de construção;
   // exige DEV_AUTO_LOGIN_EMAIL/PASSWORD no .env.local (nunca commitado).
-  if (
-    !isPublicRoute &&
-    !isManualLogin &&
-    !user &&
-    process.env.NODE_ENV === "development" &&
-    process.env.DEV_AUTO_LOGIN_EMAIL &&
-    process.env.DEV_AUTO_LOGIN_PASSWORD
-  ) {
+  if (!isPublicRoute && !isManualLogin && !user && autoLoginDeDesenvolvimento) {
     const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: process.env.DEV_AUTO_LOGIN_EMAIL,
-      password: process.env.DEV_AUTO_LOGIN_PASSWORD,
+      email: process.env.DEV_AUTO_LOGIN_EMAIL!,
+      password: process.env.DEV_AUTO_LOGIN_PASSWORD!,
     });
     if (!signInError) {
+      for (const c of cookiesDeSessao()) {
+        res.cookies.set(c.name, c.value, c.options);
+      }
       return res;
     }
   }
