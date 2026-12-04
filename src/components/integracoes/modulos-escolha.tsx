@@ -2,6 +2,7 @@
 
 import {
   CATALOGO,
+  MODO_PADRAO,
   MODOS,
   MODO_ROTULO,
   MODULOS,
@@ -12,12 +13,7 @@ import {
 
 export type EscolhaDeModulos = Record<Modulo, ModoModulo>;
 
-export const MODULOS_PADRAO: EscolhaDeModulos = {
-  financeiro: "nativo",
-  crm: "nativo",
-  suporte: "nativo",
-  tarefas: "nativo",
-};
+export const MODULOS_PADRAO: EscolhaDeModulos = MODO_PADRAO;
 
 /** Por módulo: usa o do PULSO, integra com o sistema do cliente ou fica desligado. */
 export function ModulosEscolha({

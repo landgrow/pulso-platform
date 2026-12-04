@@ -9,6 +9,14 @@ export type Modulo = (typeof MODULOS)[number];
 export const MODOS = ["nativo", "integrado", "desligado"] as const;
 export type ModoModulo = (typeof MODOS)[number];
 
+/** Sem escolha gravada. Financeiro só aparece para empresa que a equipe liberar. */
+export const MODO_PADRAO: Record<Modulo, ModoModulo> = {
+  financeiro: "desligado",
+  crm: "nativo",
+  suporte: "nativo",
+  tarefas: "nativo",
+};
+
 export const MODULO_ROTULO: Record<Modulo, string> = {
   financeiro: "Financeiro",
   crm: "CRM / Vendas",

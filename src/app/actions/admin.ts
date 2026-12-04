@@ -8,7 +8,7 @@ import { requireCapability } from "@/lib/supabase/platform-role-server";
 import { inviteRedirectTo } from "@/lib/auth/invite-callback";
 import { inserirMembership } from "@/lib/acesso/membership";
 import { limparRecursos, RECURSOS_PADRAO_EQUIPE } from "@/lib/acesso/recursos";
-import { ehModo, ehModulo } from "@/lib/integracoes/catalogo";
+import { ehModo, ehModulo, MODO_PADRAO } from "@/lib/integracoes/catalogo";
 
 // ─── Schemas ─────────────────────────────────────────────────────────────────
 
@@ -189,7 +189,8 @@ export async function createClientAccount(
 
     // Quais módulos o cliente usa do PULSO e quais vêm de integração.
     const escolhas = Object.entries(modulos ?? {}).filter(
-      ([modulo, modo]) => ehModulo(modulo) && ehModo(modo) && modo !== "nativo",
+      ([modulo, modo]) =>
+        ehModulo(modulo) && ehModo(modo) && modo !== MODO_PADRAO[modulo],
     );
     if (escolhas.length > 0) {
       const supabase = await createClient();
