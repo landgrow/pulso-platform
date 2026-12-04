@@ -22,8 +22,8 @@ export type RecursoId = (typeof RECURSOS)[number]["id"];
 
 export const RECURSO_IDS: RecursoId[] = RECURSOS.map((r) => r.id);
 
-/** Financeiro e CRM ainda não têm tela no portal: a permissão já fica gravada. */
-export const RECURSOS_SEM_TELA: RecursoId[] = ["financeiro", "crm"];
+/** CRM ainda não tem tela no portal: a permissão já fica gravada. */
+export const RECURSOS_SEM_TELA: RecursoId[] = ["crm"];
 
 /** Quem entra na equipe começa sem ver dados sensíveis; o admin libera. */
 export const RECURSOS_PADRAO_EQUIPE: RecursoId[] = RECURSO_IDS.filter(
@@ -46,6 +46,22 @@ export function podeVerRecurso(
   recurso: RecursoId,
 ): boolean {
   return recursos === null || recursos.includes(recurso);
+}
+
+/**
+ * Financeiro de empresa cliente é só dela: a equipe Land Grow nunca vê, mesmo
+ * podendo entrar na empresa. Vale para tela, ações, IA e resumos.
+ */
+export function podeVerFinanceiroDoCliente(acesso: {
+  platformRole: string | null;
+  memberRole: string | null;
+  recursos: RecursoId[] | null;
+}): boolean {
+  return (
+    acesso.platformRole === null &&
+    (acesso.memberRole?.startsWith("client_") ?? false) &&
+    podeVerRecurso(acesso.recursos, "financeiro")
+  );
 }
 
 /** Recurso de um link do menu do portal; Painel e Ajustes não têm (sempre abertos). */

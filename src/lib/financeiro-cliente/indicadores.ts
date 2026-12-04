@@ -1,6 +1,6 @@
 /**
- * Indicadores do financeiro que vem do sistema do cliente (Conta Azul etc.).
- * Funções puras: recebem os lançamentos já importados e a data de hoje.
+ * Indicadores do financeiro do cliente (integração, planilha ou digitado).
+ * Funções puras: recebem os lançamentos já gravados e a data de hoje.
  *
  * Só há contas a pagar e a receber: o que sai daqui é caixa projetado, não saldo
  * bancário, margem nem DRE. A data de pagamento é aproximada (última alteração).
@@ -293,7 +293,7 @@ function reais(valor: number): string {
  */
 export function resumoFinanceiroParaIA(ind: Indicadores): string {
   const linhas = [
-    `Financeiro importado do sistema do cliente (contas a pagar e a receber; sem saldo bancário), em ${ind.hoje}:`,
+    `Financeiro da empresa (lançamentos a pagar e a receber; sem saldo bancário), em ${ind.hoje}:`,
   ];
   for (const j of ind.janelas) {
     linhas.push(

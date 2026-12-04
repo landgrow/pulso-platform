@@ -44,9 +44,9 @@ export async function getMyPlatformRole(): Promise<MeInfo> {
     if (acesso.ok) recursos = acesso.access.recursos;
   }
   let financeiroAtivo = false;
-  if (active && !internal) {
+  if (role === null && active && !internal) {
     const modos = await modosDaEmpresa(active.org.id).catch(() => null);
-    financeiroAtivo = modos?.financeiro === "integrado";
+    financeiroAtivo = modos !== null && modos.financeiro !== "desligado";
   }
   return {
     role,

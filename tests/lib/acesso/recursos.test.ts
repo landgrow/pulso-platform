@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  podeVerFinanceiroDoCliente,
   RECURSOS_PADRAO_EQUIPE,
   filtrarMenuPorRecursos,
   limparRecursos,
@@ -50,5 +51,36 @@ describe("recursos do portal", () => {
     expect(filtrarMenuPorRecursos(menu, "acme", null)).toHaveLength(
       menu.length,
     );
+  });
+});
+
+describe("podeVerFinanceiroDoCliente", () => {
+  const dono = {
+    platformRole: null,
+    memberRole: "client_owner",
+    recursos: null,
+  };
+
+  it("libera a própria empresa", () => {
+    expect(podeVerFinanceiroDoCliente(dono)).toBe(true);
+  });
+
+  it("barra a equipe Land Grow, mesmo sendo membro da empresa", () => {
+    for (const platformRole of ["platform_admin", "consultant"]) {
+      expect(podeVerFinanceiroDoCliente({ ...dono, platformRole })).toBe(false);
+    }
+  });
+
+  it("barra quem não é membro ou não tem o recurso", () => {
+    expect(podeVerFinanceiroDoCliente({ ...dono, memberRole: null })).toBe(
+      false,
+    );
+    expect(
+      podeVerFinanceiroDoCliente({
+        ...dono,
+        memberRole: "client_member",
+        recursos: [],
+      }),
+    ).toBe(false);
   });
 });

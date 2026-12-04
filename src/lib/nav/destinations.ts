@@ -87,7 +87,7 @@ export function clientNav(
     },
   ];
   if (opts.financeiro) {
-    // Financeiro vindo do sistema do cliente: entra depois de Métricas.
+    // Financeiro (do PULSO ou integrado): entra depois de Métricas.
     const depois = itens.findIndex((i) => i.href === `${base}/metricas`);
     itens.splice(depois + 1, 0, {
       href: `${base}/financeiro`,

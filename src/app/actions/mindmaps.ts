@@ -271,7 +271,8 @@ export async function perguntarSidSobreMapa(
       // Em variável: `equipe` só existe no dossiê novo do BIN.
       const opcoes = {
         equipe,
-        financeiro: podeVerRecurso(recursos, "financeiro"),
+        // Equipe Land Grow nunca recebe o financeiro do cliente.
+        financeiro: false,
       };
       const pack = await loadOrgContextPack(mapa.org_id, opcoes);
       if (pack) contexto += `\n\nDOSSIÊ DA EMPRESA\n${renderOrgContext(pack)}`;

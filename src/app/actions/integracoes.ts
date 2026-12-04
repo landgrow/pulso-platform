@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { podeVerFinanceiroDoCliente } from "@/lib/acesso/recursos";
 import { authorizeOrg } from "@/lib/auth/org-access";
 import { getPlatformRole } from "@/lib/supabase/platform-role-server";
 import { autorizarGestaoDeIntegracoes } from "@/lib/integracoes/acesso";
@@ -25,6 +26,7 @@ import {
   lerSegredoDaConexao,
   sincronizarContaAzul,
 } from "@/lib/integracoes/sync";
+import { verificadoEmDuasEtapas } from "@/lib/financeiro-cliente/acesso";
 
 type Result<T> = { success: true; data: T } | { success: false; error: string };
 
@@ -76,13 +78,17 @@ export async function carregarPainelIntegracoes(
       .eq("org_id", orgId)
       .order("created_at", { ascending: true }),
     autorizarGestaoDeIntegracoes(orgId),
-    admin
-      .from("finance_entries")
-      .select("kind, status, amount")
-      .eq("org_id", orgId)
-      .eq("source", "integracao")
-      .neq("status", "cancelado")
-      .limit(20000),
+    // Totais do financeiro só para a própria empresa.
+    podeVerFinanceiroDoCliente(acesso.access) &&
+    (await verificadoEmDuasEtapas())
+      ? admin
+          .from("finance_entries")
+          .select("kind, status, amount")
+          .eq("org_id", orgId)
+          .eq("source", "integracao")
+          .neq("status", "cancelado")
+          .limit(20000)
+      : Promise.resolve({ data: null }),
   ]);
 
   let resumoFinanceiro: ResumoFinanceiroImportado | null = null;
