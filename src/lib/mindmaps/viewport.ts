@@ -31,3 +31,26 @@ export function panMapView(
 ): MapView {
   return { ...view, x: view.x + delta.x, y: view.y + delta.y };
 }
+
+/** Enquadra o conteúdo inteiro e centraliza; nunca amplia além de 100%. */
+export function fitMapView(
+  content: { width: number; height: number; left?: number; top?: number },
+  surface: { width: number; height: number },
+  padding = 32,
+): MapView {
+  const scale = clampMapScale(
+    Math.min(
+      1,
+      (surface.width - padding * 2) / content.width,
+      (surface.height - padding * 2) / content.height,
+    ),
+  );
+  return {
+    scale,
+    x:
+      (surface.width - content.width * scale) / 2 - (content.left ?? 0) * scale,
+    y:
+      (surface.height - content.height * scale) / 2 -
+      (content.top ?? 0) * scale,
+  };
+}

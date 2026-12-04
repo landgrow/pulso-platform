@@ -11,13 +11,21 @@ export function InlineText({
   className,
   inputClassName,
   wrap = false,
+  editOnDoubleClick = false,
 }: {
   value: string;
   onCommit: (text: string) => void;
   className?: string;
   inputClassName?: string;
   wrap?: boolean;
+  /** Clique só seleciona (quem usa trata); duplo clique abre o texto já marcado. */
+  editOnDoubleClick?: boolean;
 }): JSX.Element {
+  function startEditing(): void {
+    setDraft(value);
+    setEditing(true);
+  }
+
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
@@ -25,6 +33,9 @@ export function InlineText({
     return (
       <Input
         autoFocus
+        onFocus={
+          editOnDoubleClick ? (e) => e.currentTarget.select() : undefined
+        }
         className={inputClassName}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -48,16 +59,17 @@ export function InlineText({
   return (
     <button
       type="button"
-      onClick={() => {
-        setDraft(value);
-        setEditing(true);
-      }}
+      onClick={editOnDoubleClick ? undefined : startEditing}
+      onDoubleClick={editOnDoubleClick ? startEditing : undefined}
+      data-inline-text
       className={cn(
         "text-left",
         wrap ? "whitespace-normal" : "truncate",
         className,
       )}
-      title="Clique para editar"
+      title={
+        editOnDoubleClick ? "Duplo clique para editar" : "Clique para editar"
+      }
     >
       {value}
     </button>

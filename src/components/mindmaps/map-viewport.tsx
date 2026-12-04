@@ -8,11 +8,11 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { Minus, Plus, RotateCcw } from "lucide-react";
+import { Maximize, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MapHelp } from "@/components/mindmaps/map-help";
 import {
   DEFAULT_MAP_VIEW,
+  fitMapView,
   MAX_MAP_SCALE,
   MIN_MAP_SCALE,
   panMapView,
@@ -36,7 +36,7 @@ type DragState = {
   moved: boolean;
 };
 
-/** Viewport de mapa: clique e arraste para mover, Ctrl/Cmd + scroll para zoom. */
+/** Viewport de mapa: arraste ou scroll para mover, Ctrl/Cmd + scroll para zoom. */
 export function MapViewport({
   children,
   fill = false,
@@ -47,6 +47,7 @@ export function MapViewport({
   toolbarLeft?: ReactNode;
 }): JSX.Element {
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<MapView>(DEFAULT_MAP_VIEW);
   const [view, setView] = useState<MapView>(DEFAULT_MAP_VIEW);
   const dragRef = useRef<DragState | null>(null);
@@ -63,7 +64,23 @@ export function MapViewport({
     if (!el) return;
 
     const onWheel = (event: WheelEvent): void => {
+      // A nota longa rola dentro do próprio campo.
+      if (event.target instanceof Element && event.target.closest("textarea")) {
+        return;
+      }
       event.preventDefault();
+      // deltaMode 1 = o navegador informa linhas, não pixels.
+      const unit = event.deltaMode === 1 ? 16 : 1;
+      if (!event.ctrlKey && !event.metaKey) {
+        const sideways = event.shiftKey && !event.deltaX;
+        commit(
+          panMapView(viewRef.current, {
+            x: -(sideways ? event.deltaY : event.deltaX) * unit,
+            y: sideways ? 0 : -event.deltaY * unit,
+          }),
+        );
+        return;
+      }
       const rect = el.getBoundingClientRect();
       const pointer = {
         x: event.clientX - rect.left,
@@ -124,7 +141,7 @@ export function MapViewport({
     if (
       event.button === 0 &&
       event.target instanceof Element &&
-      event.target.closest("[data-map-node], [data-map-help]")
+      event.target.closest("[data-map-node], [data-map-item], [data-node-bar]")
     ) {
       return;
     }
@@ -159,11 +176,42 @@ export function MapViewport({
     );
   }
 
+  function fitToScreen(): void {
+    const surface = surfaceRef.current;
+    const content = contentRef.current;
+    if (!surface || !content) return;
+    // O que foi arrastado para além da borda também entra no enquadramento.
+    const origin = content.getBoundingClientRect();
+    const scale = viewRef.current.scale;
+    let left = 0;
+    let top = 0;
+    let right = content.offsetWidth;
+    let bottom = content.offsetHeight;
+    content
+      .querySelectorAll("[data-map-node], [data-map-item]")
+      .forEach((element) => {
+        const rect = element.getBoundingClientRect();
+        left = Math.min(left, (rect.left - origin.left) / scale);
+        top = Math.min(top, (rect.top - origin.top) / scale);
+        right = Math.max(right, (rect.right - origin.left) / scale);
+        bottom = Math.max(bottom, (rect.bottom - origin.top) / scale);
+      });
+    commit(
+      fitMapView(
+        { left, top, width: right - left, height: bottom - top },
+        { width: surface.clientWidth, height: surface.clientHeight },
+      ),
+    );
+  }
+
   const percent = Math.round(view.scale * 100);
 
   return (
     <div className={cn("flex min-h-0 flex-col", fill && "flex-1")}>
-      <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface-1 px-3.5 py-2">
+      <div
+        data-map-toolbar
+        className="flex shrink-0 items-center gap-2 border-b border-border bg-surface-1 px-3.5 py-2"
+      >
         {toolbarLeft}
         <div className="ml-auto flex items-center gap-1">
           <button
@@ -190,15 +238,17 @@ export function MapViewport({
           <button
             type="button"
             className="rounded-md p-1.5 text-text-2 hover:bg-surface-2 hover:text-text-1"
-            onClick={() => commit(DEFAULT_MAP_VIEW)}
+            onClick={fitToScreen}
             aria-label="Ajustar à tela"
+            title="Ajustar à tela"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <Maximize className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
       <div
         ref={surfaceRef}
+        data-map-surface
         className={cn(
           "relative overflow-hidden select-none touch-none",
           "bg-[length:24px_24px] bg-[var(--bg)]",
@@ -213,7 +263,8 @@ export function MapViewport({
         onClickCapture={handleClickCapture}
       >
         <div
-          className="origin-top-left w-max min-w-full p-2"
+          ref={contentRef}
+          className="origin-top-left w-max p-2"
           data-map-viewport
           style={{
             transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
@@ -222,7 +273,6 @@ export function MapViewport({
         >
           {children}
         </div>
-        <MapHelp />
       </div>
     </div>
   );

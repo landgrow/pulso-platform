@@ -54,8 +54,9 @@ export default async function AdminMapaMentalPage(): Promise<JSX.Element> {
     );
   }
 
+  // Anula o px-5 py-5 md:px-8 do MainCanvas: o mapa vai de borda a borda.
   return (
-    <div className="-m-6 flex h-[calc(100%+3rem)] min-h-0 flex-col lg:-m-8 lg:h-[calc(100%+4rem)]">
+    <div className="-mx-5 -my-5 flex h-[calc(100%+2.5rem)] min-h-0 flex-col md:-mx-8">
       <MindMapCanvas orgId={internalOrg.id} />
     </div>
   );

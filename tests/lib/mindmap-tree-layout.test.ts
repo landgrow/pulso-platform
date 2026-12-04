@@ -151,28 +151,22 @@ describe("radial tree layout", () => {
     expect(next.nodes.find((n) => n.id === "B")?.y).toBe(origB?.y);
   });
 
-  it("persists pos on the dragged branch so layout keeps the alignment", () => {
+  it("keeps a dropped branch where it was left, even past the edge", () => {
     const tree = node("Raiz", "#27272a", [
       node("A", "#3B82F6", [node("A1", "#3B82F6")]),
       node("B", "#A78BFA"),
     ]);
-    const laid = layoutMindTree(tree);
-    applyBranchDelta(tree, laid, new Set(collectSubtreeIds(tree, "A")), 12, -8);
-    const a = tree.children.find((c) => c.id === "A");
-    const b = tree.children.find((c) => c.id === "B");
-    expect(a?.pos).toEqual({
-      x: (laid.nodes.find((n) => n.id === "A")?.x ?? 0) + 12,
-      y: (laid.nodes.find((n) => n.id === "A")?.y ?? 0) - 8,
-    });
-    expect(a?.children[0]?.pos).toEqual({
-      x: (laid.nodes.find((n) => n.id === "A1")?.x ?? 0) + 12,
-      y: (laid.nodes.find((n) => n.id === "A1")?.y ?? 0) - 8,
-    });
-    expect(b?.pos).toBeUndefined();
-    const relaid = layoutMindTree(tree);
-    expect(relaid.nodes.find((n) => n.id === "A")?.x).toBe(a?.pos?.x);
-    expect(relaid.nodes.find((n) => n.id === "B")?.x).toBe(
-      laid.nodes.find((n) => n.id === "B")?.x,
-    );
+    const before = layoutMindTree(tree);
+    applyBranchDelta(tree, "A", -900, -400);
+    const after = layoutMindTree(tree);
+    const delta = (id: string) => {
+      const from = before.nodes.find((n) => n.id === id);
+      const to = after.nodes.find((n) => n.id === id);
+      return [(to?.x ?? 0) - (from?.x ?? 0), (to?.y ?? 0) - (from?.y ?? 0)];
+    };
+    expect(delta("A")).toEqual([-900, -400]);
+    expect(delta("A1")).toEqual([-900, -400]);
+    expect(delta("B")).toEqual([0, 0]);
+    expect(delta("Raiz")).toEqual([0, 0]);
   });
 });
