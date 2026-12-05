@@ -31,7 +31,7 @@ import type {
 
 type Result<T> = { success: true; data: T } | { success: false; error: string };
 type Admin = Awaited<ReturnType<typeof createAdminClient>>;
-const uuid = z.string().uuid();
+const uuid = z.string().guid();
 const BUCKET = "evidencias";
 
 async function requireSalaChannel(
@@ -174,7 +174,7 @@ export async function saveSalaCanvas(
 ): Promise<Result<SalaCanvas>> {
   const parsed = z
     .object({
-      channelId: z.string().uuid(),
+      channelId: z.string().guid(),
       title: z.string().trim().min(1).max(80),
       body: z.string().max(20000),
     })

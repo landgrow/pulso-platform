@@ -58,7 +58,7 @@ export interface PainelIntegracoes {
   ambiente: { chave: boolean; contaAzul: boolean };
 }
 
-const uuid = z.string().uuid();
+const uuid = z.string().guid();
 
 export async function carregarPainelIntegracoes(
   orgId: string,

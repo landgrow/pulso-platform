@@ -16,7 +16,7 @@ export function buildFormularioSchema() {
         case "number": {
           field = z.coerce
             .number({
-              invalid_type_error: "Deve ser um número",
+              error: "Deve ser um número",
             })
             .finite();
           const rules: z.ZodNumber[] = [];

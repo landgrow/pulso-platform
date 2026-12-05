@@ -28,22 +28,22 @@ const createPeriodSchema = z.object({
     .int()
     .min(2024, "Ano deve ser >= 2024")
     .max(2100, "Ano inválido"),
-  orgId: z.string().uuid().optional(),
+  orgId: z.string().guid().optional(),
 });
 
 const updatePeriodDataSchema = z.object({
-  periodId: z.string().uuid("ID de período inválido"),
+  periodId: z.string().guid("ID de período inválido"),
   status: z
     .enum(["em_coleta", "pronto_para_analise", "analisado", "fechado"])
     .optional(),
 });
 
 const listPeriodsSchema = z.object({
-  orgId: z.string().uuid("ID de organização inválido"),
+  orgId: z.string().guid("ID de organização inválido"),
 });
 
 const periodIdSchema = z.object({
-  periodId: z.string().uuid("ID de período inválido"),
+  periodId: z.string().guid("ID de período inválido"),
 });
 
 // ─── Helpers internos ────────────────────────────────────────────────────────
@@ -95,7 +95,7 @@ export async function createPeriod(raw: unknown): Promise<CreatePeriodResult> {
   const parsed = createPeriodSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }
@@ -171,7 +171,7 @@ export async function listPeriods(raw: unknown): Promise<ListPeriodsResult> {
   const parsed = listPeriodsSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }
@@ -244,7 +244,7 @@ export async function getPeriod(raw: unknown): Promise<GetPeriodResult> {
   const parsed = periodIdSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }
@@ -298,7 +298,7 @@ export async function updatePeriodData(
   const parsed = updatePeriodDataSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }
@@ -348,7 +348,7 @@ export async function closePeriod(
   const parsed = periodIdSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }

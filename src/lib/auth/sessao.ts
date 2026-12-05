@@ -40,3 +40,12 @@ export function cookiesDeSessao(): CookieDeSessao[] {
 export function sessaoEncerrada(temCookie: (nome: string) => boolean): boolean {
   return !temCookie(COOKIE_NAVEGADOR) || !temCookie(COOKIE_ATIVIDADE);
 }
+
+/** Auto-login local: só `next dev` com e-mail e senha no .env.local. */
+export function autoLoginDeDesenvolvimento(): boolean {
+  return Boolean(
+    process.env.NODE_ENV === "development" &&
+    process.env.DEV_AUTO_LOGIN_EMAIL &&
+    process.env.DEV_AUTO_LOGIN_PASSWORD,
+  );
+}

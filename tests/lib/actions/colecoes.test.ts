@@ -6,12 +6,12 @@ import { z } from "zod";
 // aqui a partir do que a action espera, sem mockar o Supabase.
 
 const restoreColecaoSchema = z.object({
-  colecaoId: z.string().uuid("ID de coleção inválido"),
+  colecaoId: z.string().guid("ID de coleção inválido"),
   revNumber: z.number().int().positive("Número de revisão inválido"),
 });
 
 const listRevisionsSchema = z.object({
-  periodoId: z.string().uuid("ID de período inválido"),
+  periodoId: z.string().guid("ID de período inválido"),
 });
 
 describe("restoreColecaoSchema", () => {

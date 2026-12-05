@@ -105,27 +105,27 @@ type AdminClient = Awaited<ReturnType<typeof createAdminClient>>;
 const BUILTIN_FIELD_KEYS = BUILTIN_FIELDS.map((f) => f.key);
 
 const orgIdSchema = z.object({
-  orgId: z.string().uuid("Organização inválida"),
+  orgId: z.string().guid("Organização inválida"),
 });
 
 const createBoardSchema = z.object({
-  orgId: z.string().uuid(),
+  orgId: z.string().guid(),
   name: z.string().min(1, "Nome é obrigatório"),
   module: z.enum(["atividades", "crm"]).default("atividades"),
 });
 
 const listBoardsSchema = z.object({
-  orgId: z.string().uuid(),
+  orgId: z.string().guid(),
   module: z.enum(["atividades", "crm"]).default("atividades"),
 });
 
 const renameBoardSchema = z.object({
-  boardId: z.string().uuid(),
+  boardId: z.string().guid(),
   name: z.string().min(1, "Nome é obrigatório"),
 });
 
 const updateBoardAppearanceSchema = z.object({
-  boardId: z.string().uuid(),
+  boardId: z.string().guid(),
   icon: z.string().min(1).optional(),
   color: z.string().min(1).optional(),
 });
@@ -133,14 +133,14 @@ const updateBoardAppearanceSchema = z.object({
 const DEFAULT_COLUMNS = CRM_DEFAULT_COLUMNS;
 
 const createCardSchema = z.object({
-  boardId: z.string().uuid(),
-  columnId: z.string().uuid(),
+  boardId: z.string().guid(),
+  columnId: z.string().guid(),
   titulo: z.string().min(1, "Título é obrigatório"),
   observacoes: z.string().nullable().optional(),
-  sourceMeetingId: z.string().uuid().optional(),
-  sourceChecklistItemId: z.string().uuid().optional(),
+  sourceMeetingId: z.string().guid().optional(),
+  sourceChecklistItemId: z.string().guid().optional(),
   /** Cria o cartão como subtarefa deste cartão (um nível só). */
-  parentCardId: z.string().uuid().optional(),
+  parentCardId: z.string().guid().optional(),
   prioridade: z.enum(["alta", "media", "baixa"]).optional(),
   prazo: z
     .string()
@@ -150,11 +150,11 @@ const createCardSchema = z.object({
 });
 
 const updateCardSchema = z.object({
-  cardId: z.string().uuid(),
+  cardId: z.string().guid(),
   titulo: z.string().min(1).optional(),
   prioridade: z.enum(["alta", "media", "baixa"]).optional(),
-  responsavelId: z.string().uuid().nullable().optional(),
-  responsavelIds: z.array(z.string().uuid()).optional(),
+  responsavelId: z.string().guid().nullable().optional(),
+  responsavelIds: z.array(z.string().guid()).optional(),
   setor: z.string().nullable().optional(),
   prazo: z.string().nullable().optional(),
   dataInicial: z
@@ -162,18 +162,18 @@ const updateCardSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .nullable()
     .optional(),
-  relatedOrgId: z.string().uuid().nullable().optional(),
+  relatedOrgId: z.string().guid().nullable().optional(),
   observacoes: z.string().nullable().optional(),
 });
 
 const moveCardSchema = z.object({
-  cardId: z.string().uuid(),
-  columnId: z.string().uuid(),
+  cardId: z.string().guid(),
+  columnId: z.string().guid(),
   position: z.number().int().min(0),
 });
 
 const createColumnSchema = z.object({
-  boardId: z.string().uuid(),
+  boardId: z.string().guid(),
   label: z.string().min(1, "Nome da coluna é obrigatório"),
   color: z.string().default("#94A3B8"),
 });
@@ -183,11 +183,11 @@ const dataSubtarefa = z
   .optional();
 
 const toggleSubtarefaSchema = z.object({
-  cardId: z.string().uuid(),
+  cardId: z.string().guid(),
   subtarefaId: z.string().optional(),
   texto: z.string().optional(),
   removeId: z.string().optional(),
-  assigneeId: z.union([z.string().uuid(), z.null()]).optional(),
+  assigneeId: z.union([z.string().guid(), z.null()]).optional(),
   /** Campos da subtarefa: ao criar, vão junto; com subtarefaId, atualizam. */
   campos: z
     .object({
@@ -214,13 +214,13 @@ function camposDaSubtarefa(
 }
 
 const addComentarioSchema = z.object({
-  cardId: z.string().uuid(),
+  cardId: z.string().guid(),
   texto: z.string().min(1, "Comentário não pode ser vazio"),
-  mentions: z.array(z.string().uuid()).optional(),
+  mentions: z.array(z.string().guid()).optional(),
 });
 
 const createPropertySchema = z.object({
-  boardId: z.string().uuid(),
+  boardId: z.string().guid(),
   label: z.string().min(1, "Nome é obrigatório"),
   type: z.enum([
     "text",
@@ -237,36 +237,36 @@ const createPropertySchema = z.object({
 });
 
 const updatePropertySchema = z.object({
-  propertyId: z.string().uuid(),
+  propertyId: z.string().guid(),
   label: z.string().min(1).optional(),
   visible: z.boolean().optional(),
 });
 
 const renameColumnSchema = z.object({
-  columnId: z.string().uuid(),
+  columnId: z.string().guid(),
   label: z.string().min(1, "Nome é obrigatório"),
 });
 
 const reorderColumnsSchema = z.object({
-  boardId: z.string().uuid(),
-  orderedIds: z.array(z.string().uuid()).min(1),
+  boardId: z.string().guid(),
+  orderedIds: z.array(z.string().guid()).min(1),
 });
 
 const createAutomationSchema = z.object({
-  boardId: z.string().uuid(),
-  columnId: z.string().uuid(),
+  boardId: z.string().guid(),
+  columnId: z.string().guid(),
   setPrioridade: z.enum(["alta", "media", "baixa"]).nullable().optional(),
-  setResponsavelId: z.string().uuid().nullable().optional(),
+  setResponsavelId: z.string().guid().nullable().optional(),
 });
 
 const bulkCreateCardsSchema = z.object({
-  boardId: z.string().uuid(),
-  columnId: z.string().uuid(),
+  boardId: z.string().guid(),
+  columnId: z.string().guid(),
   titles: z.array(z.string().min(1)).min(1),
 });
 
 const updateCardCustomValueSchema = z.object({
-  cardId: z.string().uuid(),
+  cardId: z.string().guid(),
   propertyKey: z.string().min(1),
   value: z.union([
     z.string(),
@@ -278,13 +278,13 @@ const updateCardCustomValueSchema = z.object({
 });
 
 const updateFieldVisibilitySchema = z.object({
-  boardId: z.string().uuid(),
+  boardId: z.string().guid(),
   fieldKey: z.string().min(1),
   visible: z.boolean(),
 });
 
 const reorderFieldsSchema = z.object({
-  boardId: z.string().uuid(),
+  boardId: z.string().guid(),
   order: z
     .array(
       z.object({ kind: z.enum(["builtin", "custom"]), key: z.string().min(1) }),
@@ -292,20 +292,20 @@ const reorderFieldsSchema = z.object({
     .min(1),
 });
 
-const idSchema = z.string().uuid();
+const idSchema = z.string().guid();
 
 const toggleAutomationSchema = z.object({
-  automationId: z.string().uuid(),
+  automationId: z.string().guid(),
   ativo: z.boolean(),
 });
 
 const convertCardToClientSchema = z.object({
-  cardId: z.string().uuid(),
+  cardId: z.string().guid(),
   ownerEmail: z.string().email("Email inválido"),
 });
 
 const updateViewConfigSchema = z.object({
-  boardId: z.string().uuid(),
+  boardId: z.string().guid(),
   patch: z.object({
     filters: z.array(z.any()).optional(),
     sort: z.array(z.any()).optional(),
@@ -744,7 +744,7 @@ export async function getBoard(orgId: string): Promise<Result<Board>> {
 export async function listCardAssignees(
   orgId: string,
 ): Promise<Result<Assignee[]>> {
-  if (!z.string().uuid().safeParse(orgId).success) {
+  if (!z.string().guid().safeParse(orgId).success) {
     return { success: false, error: "Organização inválida" };
   }
   const auth = await authorizeOrg(orgId);
@@ -846,7 +846,7 @@ export async function createBoard(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { orgId, name, module } = parsed.data;
@@ -989,7 +989,7 @@ export async function renameBoard(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const auth = await authorizeBoard(parsed.data.boardId, { write: true });
@@ -1016,7 +1016,7 @@ export async function updateBoardAppearance(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { boardId, icon, color } = parsed.data;
@@ -1150,7 +1150,7 @@ async function nomeDoUsuario(
 }
 
 const checklistsSchema = z.object({
-  cardId: z.string().uuid(),
+  cardId: z.string().guid(),
   checklists: z
     .array(
       z.object({
@@ -1178,7 +1178,7 @@ export async function salvarChecklists(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { cardId, checklists } = parsed.data;
@@ -1249,7 +1249,7 @@ export async function listarAtividades(
 // ─── Automações do quadro (migration 0058: board_regras) ────────────────────
 
 const regraSchema = z.object({
-  boardId: z.string().uuid(),
+  boardId: z.string().guid(),
   nome: z.string().trim().min(1, "Dê um nome à automação").max(120),
   gatilho: z.unknown(),
   acoes: z.array(z.unknown()).min(1, "Escolha pelo menos uma ação").max(5),
@@ -1578,7 +1578,7 @@ export async function criarRegra(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const gatilho = lerGatilho(parsed.data.gatilho);
@@ -1656,7 +1656,7 @@ export async function excluirRegra(
 // ─── IA nas atividades: conversa com a atividade ou com o quadro ────────────
 
 const perguntarIASchema = z.object({
-  cardId: z.string().uuid(),
+  cardId: z.string().guid(),
   escopo: z.enum(["card", "quadro"]),
   pergunta: z.string().trim().min(1, "Escreva a pergunta").max(1000),
   historico: z
@@ -1678,7 +1678,7 @@ export async function perguntarIA(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { cardId, escopo, pergunta, historico } = parsed.data;
@@ -1886,8 +1886,8 @@ export interface ExecucaoResumo {
 }
 
 const salvarFluxoSchema = z.object({
-  boardId: z.string().uuid(),
-  id: z.string().uuid().optional(),
+  boardId: z.string().guid(),
+  id: z.string().guid().optional(),
   nome: z.string().trim().min(1, "Dê um nome ao fluxo").max(120),
   ativo: z.boolean().default(false),
   definicao: z.unknown(),
@@ -1990,7 +1990,7 @@ export async function salvarFluxo(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const definicao = lerFluxo(parsed.data.definicao);
@@ -2187,9 +2187,9 @@ async function rodarEGravar(
 }
 
 const executarFluxoSchema = z.object({
-  fluxoId: z.string().uuid(),
-  cardId: z.string().uuid().nullable().optional(),
-  respostas: z.record(z.string().max(2000)).default({}),
+  fluxoId: z.string().guid(),
+  cardId: z.string().guid().nullable().optional(),
+  respostas: z.record(z.string(), z.string().max(2000)).default({}),
 });
 
 /** Roda o fluxo agora (acionador manual ou teste de qualquer fluxo). */
@@ -2691,7 +2691,7 @@ export async function createCard(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const {
@@ -2808,7 +2808,7 @@ export async function updateCard(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { cardId, ...rest } = parsed.data;
@@ -3024,8 +3024,8 @@ export async function deleteCard(
 // ─── Dependências e itens relacionados (migration 0057) ─────────────────────
 
 const vincularSchema = z.object({
-  cardId: z.string().uuid(),
-  outroCardId: z.string().uuid(),
+  cardId: z.string().guid(),
+  outroCardId: z.string().guid(),
   pedido: z.enum(["bloqueada_por", "bloqueia", "relacionada"]),
 });
 
@@ -3402,7 +3402,7 @@ export async function createColumn(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { boardId, label, color } = parsed.data;
@@ -3523,7 +3523,7 @@ export async function addComentario(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { cardId, texto, mentions } = parsed.data;
@@ -3614,7 +3614,7 @@ export async function createProperty(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { boardId, label, type, options } = parsed.data;
@@ -3691,7 +3691,7 @@ export async function updateProperty(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { propertyId, ...rest } = parsed.data;
@@ -3837,7 +3837,7 @@ export async function renameColumn(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const auth = await authorizeBoardChild(
@@ -4358,7 +4358,7 @@ export async function convertCardToClient(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { cardId, ownerEmail } = parsed.data;

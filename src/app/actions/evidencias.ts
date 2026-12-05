@@ -18,8 +18,8 @@ function ok<T>(data: T): Result<T> {
 // ─── Schemas ─────────────────────────────────────────────────────────────────
 
 const uploadEvidenciaSchema = z.object({
-  id: z.string().uuid("ID de evidência inválido"),
-  periodoId: z.string().uuid("ID de período inválido"),
+  id: z.string().guid("ID de evidência inválido"),
+  periodoId: z.string().guid("ID de período inválido"),
   storagePath: z.string().min(1).max(500),
   tipo: z.enum(["pdf", "excel", "csv", "audio", "outro"]),
   nomeOriginal: z.string().min(1, "Nome do arquivo obrigatório").max(255),
@@ -33,11 +33,11 @@ const uploadEvidenciaSchema = z.object({
 });
 
 const evidenciaIdSchema = z.object({
-  evidenciaId: z.string().uuid("ID de evidência inválido"),
+  evidenciaId: z.string().guid("ID de evidência inválido"),
 });
 
 const listEvidenciasSchema = z.object({
-  periodoId: z.string().uuid("ID de período inválido"),
+  periodoId: z.string().guid("ID de período inválido"),
 });
 
 async function logAudit(args: {
@@ -75,7 +75,7 @@ export async function uploadEvidencia(
   const parsed = uploadEvidenciaSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }
@@ -166,7 +166,7 @@ export async function deleteEvidencia(
   const parsed = evidenciaIdSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "ID inválido",
+      parsed.error.issues[0]?.message ?? "ID inválido",
       "INVALID_INPUT",
     );
   }
@@ -224,7 +224,7 @@ export async function listEvidencias(
   const parsed = listEvidenciasSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }

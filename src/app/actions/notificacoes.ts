@@ -57,7 +57,7 @@ export async function listarNotificacoes(): Promise<
 export async function marcarNotificacaoLida(
   id: string,
 ): Promise<Result<{ id: string }>> {
-  if (!z.string().uuid().safeParse(id).success) {
+  if (!z.string().guid().safeParse(id).success) {
     return { success: false, error: "Notificação inválida." };
   }
   const user = await getRequestUser();

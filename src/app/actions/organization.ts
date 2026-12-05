@@ -7,7 +7,7 @@ import { cookies } from "next/headers";
 // ─── Schemas ─────────────────────────────────────────────────────────────────
 
 const setActiveOrganizationSchema = z.object({
-  orgId: z.string().uuid("ID de organização inválido"),
+  orgId: z.string().guid("ID de organização inválido"),
 });
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────

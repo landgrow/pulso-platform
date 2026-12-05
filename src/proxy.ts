@@ -2,7 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { ACTIVE_ORG_COOKIE, resolveHomePath } from "@/lib/auth/client-portal";
 import { hqPathRequiresStaff } from "@/lib/auth/hq-guard";
-import { cookiesDeSessao, sessaoEncerrada } from "@/lib/auth/sessao";
+import {
+  autoLoginDeDesenvolvimento as emAutoLogin,
+  cookiesDeSessao,
+  sessaoEncerrada,
+} from "@/lib/auth/sessao";
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   // `res` precisa ser reatribuível (let, não const) — o setAll abaixo troca a
@@ -75,11 +79,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const isManualLogin =
     pathname === "/login" && request.nextUrl.searchParams.has("manual");
 
-  const autoLoginDeDesenvolvimento = Boolean(
-    process.env.NODE_ENV === "development" &&
-    process.env.DEV_AUTO_LOGIN_EMAIL &&
-    process.env.DEV_AUTO_LOGIN_PASSWORD,
-  );
+  const autoLoginDeDesenvolvimento = emAutoLogin();
+  // O pedido de autorização do Claude precisa sobreviver ao login.
+  const voltarPara =
+    pathname === "/oauth/consent"
+      ? `${pathname}${request.nextUrl.search}`
+      : pathname;
 
   // Navegador foi fechado ou ficou parado: o token do Supabase ainda vale,
   // mas a pessoa precisa entrar de novo.
@@ -97,7 +102,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       url.pathname = "/login";
       url.search = "";
       url.searchParams.set("expired", "1");
-      url.searchParams.set("redirectTo", pathname);
+      url.searchParams.set("redirectTo", voltarPara);
       const saida = NextResponse.redirect(url);
       res.cookies.getAll().forEach((cookie) => saida.cookies.set(cookie));
       return saida;
@@ -134,7 +139,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (!isPublicRoute && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("redirectTo", pathname);
+    url.search = "";
+    url.searchParams.set("redirectTo", voltarPara);
     return NextResponse.redirect(url);
   }
 
@@ -199,6 +205,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$|api/webhook).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$|api/webhook|api/mcp|\\.well-known).*)",
   ],
 };

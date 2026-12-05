@@ -17,7 +17,7 @@ export const TEXTO_AREAS = [
 export type TextoArea = (typeof TEXTO_AREAS)[number];
 
 export const createTextoLivreSchema = z.object({
-  periodoId: z.string().uuid("ID de período inválido"),
+  periodoId: z.string().guid("ID de período inválido"),
   conteudo: z
     .string()
     .min(10, "Escreva pelo menos 10 caracteres")
@@ -26,7 +26,7 @@ export const createTextoLivreSchema = z.object({
 });
 
 export const updateTextoLivreSchema = z.object({
-  colecaoId: z.string().uuid("ID inválido"),
+  colecaoId: z.string().guid("ID inválido"),
   conteudo: z
     .string()
     .min(10, "Escreva pelo menos 10 caracteres")
@@ -35,7 +35,7 @@ export const updateTextoLivreSchema = z.object({
 });
 
 export const listTextoLivreSchema = z.object({
-  periodoId: z.string().uuid("ID de período inválido"),
+  periodoId: z.string().guid("ID de período inválido"),
 });
 
 export interface TextoLivrePayload {

@@ -33,7 +33,7 @@ export interface DriveItem {
 }
 
 const folderSchema = z.object({
-  orgId: z.string().uuid(),
+  orgId: z.string().guid(),
   folder: z.string().max(1000),
 });
 

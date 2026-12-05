@@ -33,8 +33,8 @@ const moneySchema = z.preprocess(
 );
 
 const createContratoSchema = z.object({
-  clienteId: z.string().uuid("Cliente inválido"),
-  orgId: z.string().uuid("Organização inválida"),
+  clienteId: z.string().guid("Cliente inválido"),
+  orgId: z.string().guid("Organização inválida"),
   slug: z.string().min(1).optional(),
   programa: z.enum(["bin", "scale", "conselho", "foco"]),
   valor: moneySchema,
@@ -48,11 +48,11 @@ const createContratoSchema = z.object({
 });
 
 const encerrarContratoSchema = z.object({
-  contratoId: z.string().uuid("Contrato inválido"),
+  contratoId: z.string().guid("Contrato inválido"),
 });
 
 const addTeamMemberSchema = z.object({
-  orgId: z.string().uuid("Organização inválida"),
+  orgId: z.string().guid("Organização inválida"),
   name: z.string().min(2, "Nome deve ter no mínimo 2 caracteres"),
   email: z.string().email("Email inválido"),
   role: z.enum(["client_member", "client_viewer"]),
@@ -60,18 +60,18 @@ const addTeamMemberSchema = z.object({
 });
 
 const definirRecursosSchema = z.object({
-  orgId: z.string().uuid("Organização inválida"),
-  userId: z.string().uuid("Usuário inválido"),
+  orgId: z.string().guid("Organização inválida"),
+  userId: z.string().guid("Usuário inválido"),
   recursos: z.array(z.string()),
 });
 
 const removeTeamMemberSchema = z.object({
-  orgId: z.string().uuid("Organização inválida"),
-  userId: z.string().uuid("Usuário inválido"),
+  orgId: z.string().guid("Organização inválida"),
+  userId: z.string().guid("Usuário inválido"),
 });
 
 const orgIdSchema = z.object({
-  orgId: z.string().uuid("Organização inválida"),
+  orgId: z.string().guid("Organização inválida"),
 });
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -149,7 +149,7 @@ export async function createContrato(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
 
@@ -254,7 +254,7 @@ export async function encerrarContrato(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
 
@@ -300,7 +300,7 @@ export async function addTeamMember(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
 
@@ -355,7 +355,7 @@ export async function listarAcessosDaEquipe(
 ): Promise<Result<Record<string, RecursoId[] | null>>> {
   const gate = await requireAdminOrConsultant();
   if (!gate.ok) return { success: false, error: gate.error };
-  if (!z.string().uuid().safeParse(orgId).success) {
+  if (!z.string().guid().safeParse(orgId).success) {
     return { success: false, error: "Organização inválida" };
   }
   const admin = await createAdminClient();
@@ -544,7 +544,7 @@ const optionalEmail = z
   );
 
 const updateClientCadastroSchema = z.object({
-  orgId: z.string().uuid("Organização inválida"),
+  orgId: z.string().guid("Organização inválida"),
   organizationName: z
     .string()
     .trim()
@@ -581,7 +581,7 @@ export async function updateClientCadastro(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
 

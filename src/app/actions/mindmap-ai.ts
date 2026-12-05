@@ -15,7 +15,7 @@ import type { MindMapNode } from "@/types/mindmaps";
 type Result<T> = { success: true; data: T } | { success: false; error: string };
 
 const generateSchema = z.object({
-  orgId: z.string().uuid(),
+  orgId: z.string().guid(),
   text: z
     .string()
     .min(1, "Cole um texto pra gerar o mapa")
@@ -54,7 +54,7 @@ export async function generateMindMapFromText(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { orgId, text } = parsed.data;

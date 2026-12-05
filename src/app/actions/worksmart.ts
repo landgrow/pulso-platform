@@ -36,10 +36,10 @@ type Result<T> = { success: true; data: T } | { success: false; error: string };
 type AdminClient = Awaited<ReturnType<typeof createAdminClient>>;
 
 const orgIdSchema = z.object({
-  orgId: z.string().uuid("Organização inválida"),
+  orgId: z.string().guid("Organização inválida"),
 });
 
-const idSchema = z.string().uuid();
+const idSchema = z.string().guid();
 
 function emptyToNull(value: unknown): string | null | undefined {
   if (value === undefined) return undefined;
@@ -66,7 +66,7 @@ const optionalDate = z.preprocess((value: unknown) => {
 }, z.string().nullable().optional());
 
 const createObjectiveSchema = z.object({
-  orgId: z.string().uuid(),
+  orgId: z.string().guid(),
   title: z.string().trim().min(1, "Título é obrigatório"),
   setor: optionalText,
   smartEspecifica: optionalText,
@@ -74,16 +74,16 @@ const createObjectiveSchema = z.object({
   smartAtingivel: optionalText,
   smartRelevante: optionalText,
   smartTemporal: optionalDate,
-  quemId: z.string().uuid().nullable().optional(),
+  quemId: z.string().guid().nullable().optional(),
 });
 
 const generateCascadeSchema = z.object({
-  objectiveId: z.string().uuid(),
-  quemId: z.string().uuid().nullable().optional(),
+  objectiveId: z.string().guid(),
+  quemId: z.string().guid().nullable().optional(),
 });
 
 const updateObjectiveSchema = z.object({
-  objectiveId: z.string().uuid(),
+  objectiveId: z.string().guid(),
   title: z.string().trim().min(1).optional(),
   setor: optionalText,
   status: z.enum(["rascunho", "ativo", "concluido"]).optional(),
@@ -95,7 +95,7 @@ const updateObjectiveSchema = z.object({
 });
 
 const createKrSchema = z.object({
-  objectiveId: z.string().uuid(),
+  objectiveId: z.string().guid(),
   title: z.string().trim().min(1, "Título do key result é obrigatório"),
   targetValue: z.number().nonnegative().nullable().optional(),
   currentValue: z.number().nonnegative().nullable().optional(),
@@ -103,7 +103,7 @@ const createKrSchema = z.object({
 });
 
 const updateKrSchema = z.object({
-  keyResultId: z.string().uuid(),
+  keyResultId: z.string().guid(),
   title: z.string().trim().min(1).optional(),
   targetValue: z.number().nonnegative().nullable().optional(),
   currentValue: z.number().nonnegative().nullable().optional(),
@@ -111,9 +111,9 @@ const updateKrSchema = z.object({
 });
 
 const createActionSchema = z.object({
-  keyResultId: z.string().uuid(),
+  keyResultId: z.string().guid(),
   oQue: z.string().trim().min(1, "O quê é obrigatório"),
-  quemId: z.string().uuid().nullable().optional(),
+  quemId: z.string().guid().nullable().optional(),
   quando: optionalDate,
   onde: optionalText,
   porQue: optionalText,
@@ -440,7 +440,7 @@ export async function createWorksmartObjective(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const input = parsed.data;
@@ -492,7 +492,7 @@ export async function updateWorksmartObjective(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { objectiveId, ...rest } = parsed.data;
@@ -620,7 +620,7 @@ export async function createWorksmartKeyResult(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const input = parsed.data;
@@ -673,7 +673,7 @@ export async function updateWorksmartKeyResult(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { keyResultId, ...rest } = parsed.data;
@@ -771,7 +771,7 @@ export async function createWorksmartAction(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const input = parsed.data;

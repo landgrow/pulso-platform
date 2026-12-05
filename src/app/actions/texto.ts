@@ -55,7 +55,7 @@ export async function createTextoLivre(
   const parsed = createTextoLivreSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }
@@ -113,7 +113,7 @@ export async function updateTextoLivre(
   const parsed = updateTextoLivreSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }
@@ -178,7 +178,7 @@ export async function listTextoLivre(
   const parsed = listTextoLivreSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }

@@ -51,7 +51,7 @@ export async function updateDisplayName(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Nome inválido",
+      error: parsed.error.issues[0]?.message ?? "Nome inválido",
     };
   }
 
@@ -82,7 +82,7 @@ export async function changeAccountPassword(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
 

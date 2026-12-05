@@ -22,25 +22,25 @@ type Result<T> = { success: true; data: T } | { success: false; error: string };
 type AdminClient = Awaited<ReturnType<typeof createAdminClient>>;
 
 const orgIdSchema = z.object({
-  orgId: z.string().uuid("Organização inválida"),
+  orgId: z.string().guid("Organização inválida"),
 });
 
 const createMindMapSchema = z.object({
-  orgId: z.string().uuid(),
+  orgId: z.string().guid(),
   name: z.string().min(1, "Nome é obrigatório").optional(),
   templateKey: z.string().default("em-branco"),
 });
 
 const saveTreeSchema = z.object({
-  mindMapId: z.string().uuid(),
+  mindMapId: z.string().guid(),
   tree: z.custom<MindMapNode>((v) => typeof v === "object" && v !== null),
   layout: z.enum(["radial", "columns", "quadrant", "canvas-grid"]).optional(),
 });
 
-const mindMapIdSchema = z.object({ mindMapId: z.string().uuid() });
+const mindMapIdSchema = z.object({ mindMapId: z.string().guid() });
 
 const renameSchema = z.object({
-  mindMapId: z.string().uuid(),
+  mindMapId: z.string().guid(),
   name: z.string().trim().min(1).max(120),
 });
 
@@ -120,7 +120,7 @@ export async function createMindMap(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { orgId, name, templateKey } = parsed.data;
@@ -197,7 +197,7 @@ export async function renameMindMap(
 }
 
 const sidSchema = z.object({
-  mindMapId: z.string().uuid(),
+  mindMapId: z.string().guid(),
   pergunta: z.string().trim().min(1, "Escreva a pergunta").max(1000),
   historico: z
     .array(
@@ -220,7 +220,7 @@ export async function perguntarSidSobreMapa(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const { mindMapId, pergunta, historico } = parsed.data;

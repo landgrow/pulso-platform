@@ -295,7 +295,7 @@ export async function saveEmailFrom(
 export async function deleteWorkspaceIntegration(
   id: string,
 ): Promise<Result<{ removed: true }>> {
-  const parsed = z.string().uuid().safeParse(id);
+  const parsed = z.string().guid().safeParse(id);
   if (!parsed.success) return { success: false, error: "Integração inválida." };
   const gate = await requireAdmin();
   if (!gate.success) return gate;
@@ -357,7 +357,7 @@ export async function toggleWorkspaceAutomation(
   id: string,
   enabled: boolean,
 ): Promise<Result<{ ok: true }>> {
-  const parsed = z.string().uuid().safeParse(id);
+  const parsed = z.string().guid().safeParse(id);
   if (!parsed.success) return { success: false, error: "Automação inválida." };
   const gate = await requireAdmin();
   if (!gate.success) return gate;
@@ -373,7 +373,7 @@ export async function toggleWorkspaceAutomation(
 export async function deleteWorkspaceAutomation(
   id: string,
 ): Promise<Result<{ removed: true }>> {
-  const parsed = z.string().uuid().safeParse(id);
+  const parsed = z.string().guid().safeParse(id);
   if (!parsed.success) return { success: false, error: "Automação inválida." };
   const gate = await requireAdmin();
   if (!gate.success) return gate;

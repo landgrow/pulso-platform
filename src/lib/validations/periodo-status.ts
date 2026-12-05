@@ -1,5 +1,5 @@
 import { z } from "zod";
 
 export const markReadySchema = z.object({
-  periodId: z.string().uuid("ID de período inválido"),
+  periodId: z.string().guid("ID de período inválido"),
 });

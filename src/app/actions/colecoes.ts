@@ -19,22 +19,22 @@ function ok<T>(data: T): Result<T> {
 const MAX_PAYLOAD_CHARS = 200_000;
 
 const upsertColecaoSchema = z.object({
-  periodoId: z.string().uuid("ID de período inválido"),
+  periodoId: z.string().guid("ID de período inválido"),
   tipo: z.enum(["formulario", "texto_livre", "transcricao_audio"]),
   payload: z
-    .record(z.unknown())
+    .record(z.string(), z.unknown())
     .refine((p) => JSON.stringify(p).length <= MAX_PAYLOAD_CHARS, {
       message: "Conteúdo grande demais",
     }),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 const colecaoIdSchema = z.object({
-  colecaoId: z.string().uuid("ID de coleção inválido"),
+  colecaoId: z.string().guid("ID de coleção inválido"),
 });
 
 const restoreColecaoSchema = z.object({
-  colecaoId: z.string().uuid("ID de coleção inválido"),
+  colecaoId: z.string().guid("ID de coleção inválido"),
   revNumber: z.number().int().positive("Número de revisão inválido"),
 });
 
@@ -122,7 +122,7 @@ export async function upsertColecao(
   const parsed = upsertColecaoSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }
@@ -220,7 +220,7 @@ export async function deleteColecao(
   const parsed = colecaoIdSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "ID inválido",
+      parsed.error.issues[0]?.message ?? "ID inválido",
       "INVALID_INPUT",
     );
   }
@@ -266,7 +266,7 @@ export async function discardColecao(
   const parsed = colecaoIdSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "ID inválido",
+      parsed.error.issues[0]?.message ?? "ID inválido",
       "INVALID_INPUT",
     );
   }
@@ -307,7 +307,7 @@ export async function getColecao(
   periodoId: string,
   tipo: Colecao["tipo"],
 ): Promise<GetColecaoResult> {
-  if (!z.string().uuid().safeParse(periodoId).success) {
+  if (!z.string().guid().safeParse(periodoId).success) {
     return fail("ID de período inválido", "INVALID_INPUT");
   }
   const auth = await authorizePeriodo(periodoId);
@@ -351,7 +351,7 @@ export async function restoreColecao(
   const parsed = restoreColecaoSchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }

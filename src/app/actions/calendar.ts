@@ -331,7 +331,7 @@ export async function listCalendarAgenda(
 }
 
 const eventSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: z.string().guid().optional(),
   title: z.string().trim().min(2).max(160),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   time: z
@@ -341,8 +341,8 @@ const eventSchema = z.object({
   durationMin: z.number().int().min(15).max(720).default(60),
   allDay: z.boolean().optional(),
   kind: z.string().trim().min(2).max(40).default("interno"),
-  calendarId: z.string().uuid().optional(),
-  orgId: z.string().uuid().optional(),
+  calendarId: z.string().guid().optional(),
+  orgId: z.string().guid().optional(),
   link: z.string().trim().max(500).optional(),
   notes: z.string().trim().max(4000).optional(),
   location: z.string().trim().max(300).optional(),
@@ -350,7 +350,7 @@ const eventSchema = z.object({
   remindMinutes: z.number().int().min(0).max(10080).nullable().optional(),
   sendInvite: z.boolean().optional(),
   postToSala: z.boolean().optional(),
-  channelId: z.string().uuid().optional(),
+  channelId: z.string().guid().optional(),
 });
 
 async function revalidateCalendarSurfaces(
@@ -577,7 +577,7 @@ export async function updateCalendarEvent(
 }
 
 export async function deleteCalendarEvent(id: string): Promise<Result<true>> {
-  if (!z.string().uuid().safeParse(id).success) {
+  if (!z.string().guid().safeParse(id).success) {
     return { success: false, error: "Horário inválido." };
   }
   const peek = await createAdminClient();
@@ -633,7 +633,7 @@ export async function sendCalendarInviteNow(
   id: string,
   reminder = false,
 ): Promise<Result<{ sent: number }>> {
-  if (!z.string().uuid().safeParse(id).success) {
+  if (!z.string().guid().safeParse(id).success) {
     return { success: false, error: "Horário inválido." };
   }
   const peek = await createAdminClient();
@@ -737,7 +737,7 @@ export async function createCalendarBook(input: {
 export async function deleteCalendarBook(id: string): Promise<Result<true>> {
   const gate = await requireAgenda();
   if (!gate.ok) return { success: false, error: gate.error };
-  if (!z.string().uuid().safeParse(id).success) {
+  if (!z.string().guid().safeParse(id).success) {
     return { success: false, error: "Agenda inválida." };
   }
   const { data } = await gate.admin

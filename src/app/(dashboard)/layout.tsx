@@ -10,6 +10,7 @@
 
 import { redirect } from "next/navigation";
 import { SessaoVigia } from "@/components/auth/sessao-vigia";
+import { autoLoginDeDesenvolvimento } from "@/lib/auth/sessao";
 import { getSession } from "@/lib/supabase/get-session";
 import { SidebarProvider } from "@/components/layout/sidebar-context";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -39,7 +40,8 @@ export default async function DashboardLayout({
 
   return (
     <SidebarProvider>
-      <SessaoVigia />
+      {/* Com auto-login local o proxy não encerra a sessão; o vigia ficaria em ida e volta. */}
+      {!autoLoginDeDesenvolvimento() && <SessaoVigia />}
       <SalaUnreadProvider enabled={me.capabilities.includes("sala")}>
         <a
           href="#conteudo"

@@ -189,7 +189,7 @@ export async function getBinSummaryForOrg(
 export async function loadBinReadingView(
   periodoId: string,
 ): Promise<Result<BinReadingView>> {
-  if (!z.string().uuid().safeParse(periodoId).success) {
+  if (!z.string().guid().safeParse(periodoId).success) {
     return { success: false, error: "Período inválido." };
   }
   const auth = await authorizePeriodo(periodoId);

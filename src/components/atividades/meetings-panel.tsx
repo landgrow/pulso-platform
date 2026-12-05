@@ -434,7 +434,6 @@ function NewMeetingSheet({
       return;
     }
     reset();
-     
   }, [open, meeting]);
 
   // Quem pode ser convidado: equipe Land Grow + usuários da empresa (com e-mail).

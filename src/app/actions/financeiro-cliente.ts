@@ -155,7 +155,7 @@ export async function previaImportacao(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Arquivo inválido",
+      error: parsed.error.issues[0]?.message ?? "Arquivo inválido",
     };
   }
   const acesso = await abrir(slug);
@@ -213,7 +213,7 @@ export async function confirmarImportacao(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const acesso = await abrir(slug);
@@ -274,7 +274,7 @@ export async function desfazerImportacao(
   slug: string,
   lote: string,
 ): Promise<Result<{ removidos: number }>> {
-  const parsed = z.string().uuid().safeParse(lote);
+  const parsed = z.string().guid().safeParse(lote);
   if (!parsed.success) return { success: false, error: "Importação inválida" };
   const acesso = await abrir(slug);
   if (!acesso.ok) return { success: false, error: acesso.error };
@@ -300,7 +300,7 @@ export async function criarLancamentoDoCliente(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const acesso = await abrir(slug);
@@ -333,7 +333,7 @@ export async function criarLancamentoDoCliente(
   return { success: true, data: null };
 }
 
-const idSchema = z.string().uuid();
+const idSchema = z.string().guid();
 
 /** Marca como pago ou recebido. Lançamento vindo de integração não muda aqui. */
 export async function quitarLancamentoDoCliente(

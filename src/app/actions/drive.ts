@@ -27,7 +27,7 @@ const BLOCKED_EXTENSIONS =
   /\.(exe|bat|cmd|com|msi|scr|ps1|sh|js|jar|vbs|dll|app|dmg|apk|html?|svg)$/i;
 
 const linkSchema = z.object({
-  cardId: z.string().uuid(),
+  cardId: z.string().guid(),
   url: z.string().url("Cole um link válido do Drive"),
 });
 
@@ -82,7 +82,7 @@ export async function disconnectDrive(): Promise<Result<{ ok: true }>> {
 export async function openOrgDriveFolder(
   orgId: string,
 ): Promise<Result<{ url: string }>> {
-  const parsed = z.string().uuid().safeParse(orgId);
+  const parsed = z.string().guid().safeParse(orgId);
   if (!parsed.success) return { success: false, error: "Organização inválida" };
   const supabase = await createClient();
   if (!(await isPlatformStaff(supabase))) {
@@ -134,7 +134,7 @@ export async function linkDriveFileToCard(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Link inválido",
+      error: parsed.error.issues[0]?.message ?? "Link inválido",
     };
   }
   const { cardId, url } = parsed.data;
@@ -211,7 +211,7 @@ export async function uploadCardFile(
 ): Promise<Result<{ id: string; url: string }>> {
   const cardId = String(formData.get("cardId") ?? "");
   const file = formData.get("file");
-  if (!z.string().uuid().safeParse(cardId).success) {
+  if (!z.string().guid().safeParse(cardId).success) {
     return { success: false, error: "Card inválido" };
   }
   if (!(file instanceof File)) {
@@ -282,7 +282,7 @@ export async function uploadCardFile(
 export async function getCardFileUrl(
   fileId: string,
 ): Promise<Result<{ url: string }>> {
-  if (!z.string().uuid().safeParse(fileId).success) {
+  if (!z.string().guid().safeParse(fileId).success) {
     return { success: false, error: "Arquivo inválido" };
   }
   const admin = await createAdminClient();
@@ -313,7 +313,7 @@ export async function getCardFileUrl(
 export async function deleteCardFile(
   fileId: string,
 ): Promise<Result<{ removed: true }>> {
-  const parsed = z.string().uuid().safeParse(fileId);
+  const parsed = z.string().guid().safeParse(fileId);
   if (!parsed.success) return { success: false, error: "Arquivo inválido" };
   const admin = await createAdminClient();
   const { data: row } = await admin

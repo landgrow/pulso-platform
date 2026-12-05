@@ -140,7 +140,7 @@ const moneySchema = z.preprocess(
 const optionalUuid = z.preprocess((value) => {
   if (value === "" || value === undefined) return null;
   return value;
-}, z.string().uuid().nullable());
+}, z.string().guid().nullable());
 
 const createEntrySchema = z.object({
   accountId: optionalUuid,
@@ -163,13 +163,13 @@ const createEntrySchema = z.object({
 });
 
 const updateEntryStatusSchema = z.object({
-  entryId: z.string().uuid(),
+  entryId: z.string().guid(),
   status: z.enum(["previsto", "realizado", "cancelado"]),
   paidAt: z.string().nullable().optional(),
 });
 
 const updateEntrySchema = createEntrySchema.extend({
-  entryId: z.string().uuid(),
+  entryId: z.string().guid(),
 });
 
 const createInvoiceSchema = z.object({
@@ -993,7 +993,7 @@ export async function createFinanceEntry(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const org = await internalOrgId(gated.data);
@@ -1052,7 +1052,7 @@ export async function updateFinanceEntry(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const origin =
@@ -1107,7 +1107,7 @@ export async function updateFinanceEntryStatus(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const paidAt =
@@ -1132,7 +1132,7 @@ export async function deleteFinanceEntry(
 ): Promise<Result<{ id: string }>> {
   const gated = await gate();
   if (!gated.success) return gated;
-  const parsed = z.string().uuid().safeParse(entryId);
+  const parsed = z.string().guid().safeParse(entryId);
   if (!parsed.success) {
     return { success: false, error: "Lançamento inválido" };
   }
@@ -1154,7 +1154,7 @@ export async function createFinanceInvoice(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const org = await internalOrgId(gated.data);
@@ -1275,7 +1275,7 @@ export async function createFinanceTax(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const org = await internalOrgId(gated.data);
@@ -1346,7 +1346,7 @@ export async function createFinanceDeduction(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const org = await internalOrgId(gated.data);
@@ -1382,7 +1382,7 @@ export async function createFinanceAccount(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const org = await internalOrgId(gated.data);
@@ -1414,7 +1414,7 @@ export async function createFinanceCategory(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const org = await internalOrgId(gated.data);
@@ -1474,7 +1474,7 @@ export async function generateContractReceivables(
 ): Promise<Result<{ created: number }>> {
   const gated = await gate();
   if (!gated.success) return gated;
-  const parsed = z.string().uuid().safeParse(contratoId);
+  const parsed = z.string().guid().safeParse(contratoId);
   if (!parsed.success) return { success: false, error: "Contrato inválido." };
   const org = await internalOrgId(gated.data);
   if (!org.success) return org;
@@ -1509,7 +1509,7 @@ export async function generateContractReceivables(
 }
 
 const createFinanceContractSchema = z.object({
-  orgId: z.string().uuid(),
+  orgId: z.string().guid(),
   programa: z.enum(["bin", "scale", "conselho", "foco"]),
   valor: moneySchema,
   meses: z.coerce.number().int().min(1).max(60),
@@ -1525,7 +1525,7 @@ export async function createFinanceContract(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const org = await internalOrgId(gated.data);
@@ -1620,7 +1620,7 @@ export async function createFinanceFixedCost(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const org = await internalOrgId(gated.data);
@@ -1648,7 +1648,7 @@ export async function archiveFinanceFixedCost(
 ): Promise<Result<{ id: string }>> {
   const gated = await gate();
   if (!gated.success) return gated;
-  const parsed = z.string().uuid().safeParse(id);
+  const parsed = z.string().guid().safeParse(id);
   if (!parsed.success) return { success: false, error: "Despesa inválida." };
   const { error } = await gated.data
     .from("finance_fixed_costs")
@@ -1664,7 +1664,7 @@ export async function confirmCrmCashInbox(
 ): Promise<Result<{ id: string }>> {
   const gated = await gate();
   if (!gated.success) return gated;
-  const parsed = z.string().uuid().safeParse(cardId);
+  const parsed = z.string().guid().safeParse(cardId);
   if (!parsed.success) return { success: false, error: "Card inválido." };
   const org = await internalOrgId(gated.data);
   if (!org.success) return org;
@@ -1742,7 +1742,7 @@ export async function ignoreCrmCashInbox(
 ): Promise<Result<{ id: string }>> {
   const gated = await gate();
   if (!gated.success) return gated;
-  const parsed = z.string().uuid().safeParse(cardId);
+  const parsed = z.string().guid().safeParse(cardId);
   if (!parsed.success) return { success: false, error: "Card inválido." };
   const userId = await currentUserId(gated.data);
   const { error } = await gated.data.from("finance_inbox_ignore").upsert({
@@ -1951,7 +1951,7 @@ export async function confirmFinanceCsvImport(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const org = await internalOrgId(gated.data);

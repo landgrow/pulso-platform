@@ -7,8 +7,8 @@ import { MAX_FILE_SIZE } from "@/lib/storage/file-validator";
 // validação de entrada.
 
 const uploadEvidenciaSchema = z.object({
-  id: z.string().uuid("ID de evidência inválido"),
-  periodoId: z.string().uuid("ID de período inválido"),
+  id: z.string().guid("ID de evidência inválido"),
+  periodoId: z.string().guid("ID de período inválido"),
   storagePath: z.string().min(1).max(500),
   tipo: z.enum(["pdf", "excel", "csv", "audio", "outro"]),
   nomeOriginal: z.string().min(1, "Nome do arquivo obrigatório").max(255),
@@ -22,7 +22,7 @@ const uploadEvidenciaSchema = z.object({
 });
 
 const evidenciaIdSchema = z.object({
-  evidenciaId: z.string().uuid("ID de evidência inválido"),
+  evidenciaId: z.string().guid("ID de evidência inválido"),
 });
 
 const validHash = "a".repeat(64);

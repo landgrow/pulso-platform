@@ -36,7 +36,7 @@ import {
 type Result<T> = { success: true; data: T } | { success: false; error: string };
 type Admin = Awaited<ReturnType<typeof createAdminClient>>;
 
-const uuidSchema = z.string().uuid();
+const uuidSchema = z.string().guid();
 const bodySchema = z.string().trim().min(1, "Escreva a mensagem.").max(8000);
 const emojiSchema = z.enum(SALA_EMOJIS);
 
@@ -559,9 +559,9 @@ export async function listSalaMessages(
 }
 
 const sendSchema = z.object({
-  channelId: z.string().uuid(),
+  channelId: z.string().guid(),
   body: bodySchema,
-  parentId: z.string().uuid().optional(),
+  parentId: z.string().guid().optional(),
 });
 
 export async function sendSalaMessage(

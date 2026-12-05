@@ -29,7 +29,7 @@ export async function markReadyForAnalysis(
   const parsed = markReadySchema.safeParse(raw);
   if (!parsed.success) {
     return fail(
-      parsed.error.errors[0]?.message ?? "Dados inválidos",
+      parsed.error.issues[0]?.message ?? "Dados inválidos",
       "INVALID_INPUT",
     );
   }

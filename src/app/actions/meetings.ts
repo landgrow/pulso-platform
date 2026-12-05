@@ -21,7 +21,7 @@ type Result<T> = { success: true; data: T } | { success: false; error: string };
 type AdminClient = Awaited<ReturnType<typeof createAdminClient>>;
 
 const orgIdSchema = z.object({
-  orgId: z.string().uuid("Organização inválida"),
+  orgId: z.string().guid("Organização inválida"),
 });
 
 const MAX_GUESTS = 20;
@@ -32,7 +32,7 @@ const guestSchema = z.object({
 });
 
 const meetingFieldsSchema = z.object({
-  orgId: z.string().uuid(),
+  orgId: z.string().guid(),
   titulo: z.string().min(1, "Título é obrigatório"),
   data: z.string().min(1, "Data é obrigatória"),
   participantes: z.array(z.string()).default([]),
@@ -61,17 +61,17 @@ const meetingFieldsSchema = z.object({
 
 const createMeetingSchema = meetingFieldsSchema;
 const updateMeetingSchema = meetingFieldsSchema.omit({ orgId: true }).extend({
-  meetingId: z.string().uuid(),
+  meetingId: z.string().guid(),
 });
 
 const toggleChecklistSchema = z.object({
-  meetingId: z.string().uuid(),
+  meetingId: z.string().guid(),
   itemId: z.string().optional(),
   texto: z.string().optional(),
   removeId: z.string().optional(),
 });
 
-const meetingIdSchema = z.string().uuid();
+const meetingIdSchema = z.string().guid();
 
 // "*" para continuar funcionando antes de a migração 0035 (horário/convidados)
 // ser aplicada no banco.
@@ -159,7 +159,7 @@ export async function createMeeting(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const {
@@ -262,7 +262,7 @@ export async function updateMeeting(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.errors[0]?.message ?? "Dados inválidos",
+      error: parsed.error.issues[0]?.message ?? "Dados inválidos",
     };
   }
   const {

@@ -10,18 +10,18 @@ const createPeriodSchema = z.object({
 });
 
 const updatePeriodDataSchema = z.object({
-  periodId: z.string().uuid(),
+  periodId: z.string().guid(),
   status: z
     .enum(["em_coleta", "pronto_para_analise", "analisado", "fechado"])
     .optional(),
 });
 
 const listPeriodsSchema = z.object({
-  orgId: z.string().uuid(),
+  orgId: z.string().guid(),
 });
 
 const periodIdSchema = z.object({
-  periodId: z.string().uuid(),
+  periodId: z.string().guid(),
 });
 
 describe("createPeriodSchema", () => {
